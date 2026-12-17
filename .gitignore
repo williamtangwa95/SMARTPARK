@@ -6,3 +6,10 @@ tools/
 data/uploads/*
 !data/uploads/.gitkeep
 data/results/*.json
+
+# SMARTPARK ANPR generated files
+/anpr-service/data/snapshots/*
+!/anpr-service/data/snapshots/.gitkeep
+
+/anpr-service/data/uploads/*
+!/anpr-service/data/uploads/.gitkeep
