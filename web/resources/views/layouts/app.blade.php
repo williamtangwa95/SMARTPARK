@@ -132,7 +132,9 @@
         <li class="nav-item"><a class="nav-link {{ request()->routeIs('gate.*') ? 'active' : '' }}" href="{{ route('gate.scan') }}"><i class="bi bi-upc-scan"></i><span>Scan</span></a></li>
         @endif
         <li class="nav-item"><a class="nav-link {{ request()->routeIs('locations.*') ? 'active' : '' }}" href="{{ route('locations.index') }}"><i class="bi bi-geo-alt"></i><span>Locations</span></a></li>
+        @if(auth()->user()->isSuperAdmin() || auth()->user()->isBusinessOwner())
         <li class="nav-item"><a class="nav-link {{ request()->routeIs('cameras.*') ? 'active' : '' }}" href="{{ route('cameras.index') }}"><i class="bi bi-camera-video"></i><span>Cameras</span></a></li>
+        @endif
         @if(auth()->user()->can('manage rates') || auth()->user()->can('manage vehicle categories'))
         <li class="nav-item"><a class="nav-link {{ request()->routeIs('catalog.*') ? 'active' : '' }}" href="{{ route('catalog.index') }}"><i class="bi bi-sliders"></i><span>Rates &amp; Capacity</span></a></li>
         @endif

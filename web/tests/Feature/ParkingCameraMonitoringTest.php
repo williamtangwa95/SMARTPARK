@@ -176,21 +176,34 @@ class ParkingCameraMonitoringTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Manager of Branch A cannot register or edit/delete camera in Branch B
+        // Location Manager & Attendant cannot access /cameras configuration page or create/delete cameras
+        $this->actingAs($this->managerA)->get(route('cameras.index'))->assertForbidden();
+        $this->actingAs($this->attendantA)->get(route('cameras.index'))->assertForbidden();
+
         $this->actingAs($this->managerA)->post(route('cameras.store'), [
-            'location_id' => $this->branchB->id,
-            'name' => 'Unauthorized Cam',
+            'location_id' => $this->branchA->id,
+            'name' => 'Manager Cam',
             'stream_type' => ParkingCamera::STREAM_MANUAL_TEST,
         ])->assertForbidden();
 
         $this->actingAs($this->managerA)->delete(route('cameras.destroy', $camB))
             ->assertForbidden();
 
-        // Attendant cannot register monitoring cameras
         $this->actingAs($this->attendantA)->post(route('cameras.store'), [
             'location_id' => $this->branchA->id,
             'name' => 'Attendant Cam',
             'stream_type' => ParkingCamera::STREAM_MANUAL_TEST,
         ])->assertForbidden();
+
+        // Both Location Manager & Attendant still see Live on Parking summary on Dashboard (without + Add Camera link)
+        $this->actingAs($this->managerA)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Live on Parking')
+            ->assertDontSee('+ Add Camera');
+
+        $this->actingAs($this->attendantA)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Live on Parking')
+            ->assertDontSee('+ Add Camera');
     }
 }

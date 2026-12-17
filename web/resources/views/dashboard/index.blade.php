@@ -186,7 +186,11 @@
             @elseif($camStatus === 'unchecked')
               <span id="dashCamBadge" class="badge rounded-pill bg-secondary-subtle text-secondary">Not Scanned</span>
             @else
-              <a href="{{ route('cameras.index') }}" class="badge rounded-pill bg-light text-primary border text-decoration-none">+ Add Camera</a>
+              @if($user->isSuperAdmin() || $user->isBusinessOwner())
+                <a href="{{ route('cameras.index') }}" class="badge rounded-pill bg-light text-primary border text-decoration-none">+ Add Camera</a>
+              @else
+                <span class="badge rounded-pill bg-light text-muted border">No Cameras</span>
+              @endif
             @endif
             @if($camActiveCount > 0)
               <button type="button" id="btnDashScanCameras" class="btn btn-sm btn-link p-0 text-primary" title="Refresh live camera vehicle count">
@@ -287,7 +291,11 @@
             @elseif($locCam['status'] === 'fewer_detected')
               <span class="badge bg-warning-subtle text-warning-emphasis">{{ $locCam['variance'] }} vs System</span>
             @else
-              <a href="{{ route('cameras.index', ['location_id' => $loc->id]) }}" class="text-primary text-decoration-none fw-semibold">Scan &rarr;</a>
+              @if($user->isSuperAdmin() || $user->isBusinessOwner())
+                <a href="{{ route('cameras.index', ['location_id' => $loc->id]) }}" class="text-primary text-decoration-none fw-semibold">Scan &rarr;</a>
+              @else
+                <span class="badge bg-secondary-subtle text-secondary">Not Scanned</span>
+              @endif
             @endif
           </div>
         @endif

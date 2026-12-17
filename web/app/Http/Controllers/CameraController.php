@@ -22,14 +22,15 @@ class CameraController extends Controller
 
     private function ensureCanManageCameras($user): void
     {
-        if (! ($user->isSuperAdmin() || $user->isBusinessOwner() || $user->isLocationManager() || $user->can('manage locations'))) {
-            abort(403, 'You do not have permission to manage parking monitoring cameras.');
+        if (! ($user->isSuperAdmin() || $user->isBusinessOwner())) {
+            abort(403, 'Only Super Admin and Business Owner can configure parking monitoring cameras.');
         }
     }
 
     public function index(Request $request): View
     {
         $user = $request->user();
+        $this->ensureCanManageCameras($user);
         $locationIds = $user->accessibleLocationIds()->all();
         $safeIds = $locationIds ?: [-1];
 
@@ -60,7 +61,7 @@ class CameraController extends Controller
             ->limit(15)
             ->get();
 
-        $canManage = $user->isSuperAdmin() || $user->isBusinessOwner() || $user->isLocationManager() || $user->can('manage locations');
+        $canManage = $user->isSuperAdmin() || $user->isBusinessOwner();
 
         return view('cameras.index', compact(
             'locations',
