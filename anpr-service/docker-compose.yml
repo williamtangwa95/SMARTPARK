@@ -1,0 +1,21 @@
+services:
+  anpr-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: smartpark-anpr
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "${PORT:-8085}:8085"
+    volumes:
+      - ./data/snapshots:/app/data/snapshots
+      - ./data/uploads:/app/data/uploads
+      - ./data/results:/app/data/results
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:8085/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s

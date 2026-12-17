@@ -1,0 +1,543 @@
+[
+  {
+    "image_id": "052a75aae31c",
+    "original_filename": "autoscan_T385BGN_1796906517623.jpg",
+    "stored_filename": "052a75aae31c_autoscan_T385BGN_1796906517623.jpg",
+    "image_url": "/uploads/052a75aae31c_autoscan_T385BGN_1796906517623.jpg",
+    "file_size_bytes": 60207,
+    "category": "Private cars",
+    "tags": [
+      "Live camera"
+    ],
+    "notes": "Captured via Live Camera Auto-Scan",
+    "engine_name": "paddleocr",
+    "engine_config": {
+      "country": "tz",
+      "top_n": 5,
+      "backend": "rapidocr-onnxruntime (PP-OCR, Apache-2.0)"
+    },
+    "detected": true,
+    "plates_count": 2,
+    "recognized_plate": "T385 BGN",
+    "confidence": 98.73,
+    "candidates": [
+      {
+        "plate": "T385 BGN",
+        "confidence": 98.73,
+        "matches_template": true
+      },
+      {
+        "plate": "T385",
+        "confidence": 98.06,
+        "matches_template": false
+      }
+    ],
+    "coordinates": [
+      {
+        "x": 491,
+        "y": 123
+      },
+      {
+        "x": 641,
+        "y": 123
+      },
+      {
+        "x": 641,
+        "y": 310
+      },
+      {
+        "x": 491,
+        "y": 310
+      }
+    ],
+    "processing_time_ms": 3987.32,
+    "engine_reported_time_ms": 3987.32,
+    "actual_plate": "",
+    "comparison": {
+      "status": "UNVERIFIED",
+      "actual_normalized": "",
+      "recognized_normalized": "T385BGN",
+      "similarity": null,
+      "matched_in_top_candidates": false,
+      "matched_candidate_rank": null,
+      "character_confusions": []
+    },
+    "result_status": "UNVERIFIED",
+    "id": "1ccb2a3b1f7f",
+    "tested_at": "2026-12-10T12:42:02.013641+00:00"
+  },
+  {
+    "image_id": "b4d295b02bc1",
+    "original_filename": "autoscan_T483CFW_1796906530934.jpg",
+    "stored_filename": "b4d295b02bc1_autoscan_T483CFW_1796906530934.jpg",
+    "image_url": "/uploads/b4d295b02bc1_autoscan_T483CFW_1796906530934.jpg",
+    "file_size_bytes": 67053,
+    "category": "Private cars",
+    "tags": [
+      "Live camera"
+    ],
+    "notes": "Captured via Live Camera Auto-Scan",
+    "engine_name": "paddleocr",
+    "engine_config": {
+      "country": "tz",
+      "top_n": 5,
+      "backend": "rapidocr-onnxruntime (PP-OCR, Apache-2.0)"
+    },
+    "detected": true,
+    "plates_count": 2,
+    "recognized_plate": "T483 CFW",
+    "confidence": 98.19,
+    "candidates": [
+      {
+        "plate": "T483 CFW",
+        "confidence": 98.19,
+        "matches_template": true
+      },
+      {
+        "plate": "T483",
+        "confidence": 98.68,
+        "matches_template": false
+      }
+    ],
+    "coordinates": [
+      {
+        "x": 557,
+        "y": 139
+      },
+      {
+        "x": 721,
+        "y": 139
+      },
+      {
+        "x": 721,
+        "y": 317
+      },
+      {
+        "x": 557,
+        "y": 317
+      }
+    ],
+    "processing_time_ms": 2482.41,
+    "engine_reported_time_ms": 2482.41,
+    "actual_plate": "",
+    "comparison": {
+      "status": "UNVERIFIED",
+      "actual_normalized": "",
+      "recognized_normalized": "T483CFW",
+      "similarity": null,
+      "matched_in_top_candidates": false,
+      "matched_candidate_rank": null,
+      "character_confusions": []
+    },
+    "result_status": "UNVERIFIED",
+    "id": "c1f8c1db7f00",
+    "tested_at": "2026-12-10T12:42:13.583534+00:00"
+  },
+  {
+    "image_id": "c7288bb2a382",
+    "original_filename": "autoscan_MC321BAZ_1796906539234.jpg",
+    "stored_filename": "c7288bb2a382_autoscan_MC321BAZ_1796906539234.jpg",
+    "image_url": "/uploads/c7288bb2a382_autoscan_MC321BAZ_1796906539234.jpg",
+    "file_size_bytes": 59401,
+    "category": "Private cars",
+    "tags": [
+      "Live camera"
+    ],
+    "notes": "Captured via Live Camera Auto-Scan",
+    "engine_name": "paddleocr",
+    "engine_config": {
+      "country": "tz",
+      "top_n": 5,
+      "backend": "rapidocr-onnxruntime (PP-OCR, Apache-2.0)"
+    },
+    "detected": true,
+    "plates_count": 2,
+    "recognized_plate": "MC321 BAZ",
+    "confidence": 99.02,
+    "candidates": [
+      {
+        "plate": "MC321 BAZ",
+        "confidence": 99.02,
+        "matches_template": true
+      },
+      {
+        "plate": "MC321",
+        "confidence": 99.69,
+        "matches_template": false
+      }
+    ],
+    "coordinates": [
+      {
+        "x": 462,
+        "y": 129
+      },
+      {
+        "x": 672,
+        "y": 129
+      },
+      {
+        "x": 672,
+        "y": 273
+      },
+      {
+        "x": 462,
+        "y": 273
+      }
+    ],
+    "processing_time_ms": 3318.64,
+    "engine_reported_time_ms": 3318.64,
+    "actual_plate": "",
+    "comparison": {
+      "status": "UNVERIFIED",
+      "actual_normalized": "",
+      "recognized_normalized": "MC321BAZ",
+      "similarity": null,
+      "matched_in_top_candidates": false,
+      "matched_candidate_rank": null,
+      "character_confusions": []
+    },
+    "result_status": "UNVERIFIED",
+    "id": "3951065db709",
+    "tested_at": "2026-12-10T12:42:22.773573+00:00"
+  },
+  {
+    "image_id": "db7844276688",
+    "original_filename": "autoscan_T574AAT_1796906548465.jpg",
+    "stored_filename": "db7844276688_autoscan_T574AAT_1796906548465.jpg",
+    "image_url": "/uploads/db7844276688_autoscan_T574AAT_1796906548465.jpg",
+    "file_size_bytes": 53660,
+    "category": "Private cars",
+    "tags": [
+      "Live camera"
+    ],
+    "notes": "Captured via Live Camera Auto-Scan",
+    "engine_name": "paddleocr",
+    "engine_config": {
+      "country": "tz",
+      "top_n": 5,
+      "backend": "rapidocr-onnxruntime (PP-OCR, Apache-2.0)"
+    },
+    "detected": true,
+    "plates_count": 2,
+    "recognized_plate": "T574 AAT",
+    "confidence": 98.6,
+    "candidates": [
+      {
+        "plate": "T574 AAT",
+        "confidence": 98.6,
+        "matches_template": true
+      },
+      {
+        "plate": "T574",
+        "confidence": 99.61,
+        "matches_template": false
+      }
+    ],
+    "coordinates": [
+      {
+        "x": 416,
+        "y": 176
+      },
+      {
+        "x": 633,
+        "y": 176
+      },
+      {
+        "x": 633,
+        "y": 313
+      },
+      {
+        "x": 416,
+        "y": 313
+      }
+    ],
+    "processing_time_ms": 3225.7,
+    "engine_reported_time_ms": 3225.7,
+    "actual_plate": "",
+    "comparison": {
+      "status": "UNVERIFIED",
+      "actual_normalized": "",
+      "recognized_normalized": "T574AAT",
+      "similarity": null,
+      "matched_in_top_candidates": false,
+      "matched_candidate_rank": null,
+      "character_confusions": []
+    },
+    "result_status": "UNVERIFIED",
+    "id": "4efc42649dbc",
+    "tested_at": "2026-12-10T12:42:31.871335+00:00"
+  },
+  {
+    "image_id": "0555c72cae20",
+    "original_filename": "autoscan_T895AHE_1796906737763.jpg",
+    "stored_filename": "0555c72cae20_autoscan_T895AHE_1796906737763.jpg",
+    "image_url": "/uploads/0555c72cae20_autoscan_T895AHE_1796906737763.jpg",
+    "file_size_bytes": 62746,
+    "category": "Private cars",
+    "tags": [
+      "Live camera"
+    ],
+    "notes": "Captured via Live Camera Auto-Scan",
+    "engine_name": "paddleocr",
+    "engine_config": {
+      "country": "tz",
+      "top_n": 5,
+      "backend": "rapidocr-onnxruntime (PP-OCR, Apache-2.0)"
+    },
+    "detected": true,
+    "plates_count": 1,
+    "recognized_plate": "T895 AHE",
+    "confidence": 93.12,
+    "candidates": [
+      {
+        "plate": "T895 AHE",
+        "confidence": 93.12,
+        "matches_template": true
+      }
+    ],
+    "coordinates": [
+      {
+        "x": 436,
+        "y": 160
+      },
+      {
+        "x": 662,
+        "y": 174
+      },
+      {
+        "x": 659,
+        "y": 221
+      },
+      {
+        "x": 433,
+        "y": 207
+      }
+    ],
+    "processing_time_ms": 2491.11,
+    "engine_reported_time_ms": 2491.11,
+    "actual_plate": "",
+    "comparison": {
+      "status": "UNVERIFIED",
+      "actual_normalized": "",
+      "recognized_normalized": "T895AHE",
+      "similarity": null,
+      "matched_in_top_candidates": false,
+      "matched_candidate_rank": null,
+      "character_confusions": []
+    },
+    "result_status": "UNVERIFIED",
+    "id": "6e5368a2e229",
+    "tested_at": "2026-12-10T12:45:40.646642+00:00"
+  },
+  {
+    "image_id": "0abe5458874e",
+    "original_filename": "autoscan_HR98AA7777_1796906749543.jpg",
+    "stored_filename": "0abe5458874e_autoscan_HR98AA7777_1796906749543.jpg",
+    "image_url": "/uploads/0abe5458874e_autoscan_HR98AA7777_1796906749543.jpg",
+    "file_size_bytes": 62474,
+    "category": "Private cars",
+    "tags": [
+      "Live camera"
+    ],
+    "notes": "Captured via Live Camera Auto-Scan",
+    "engine_name": "paddleocr",
+    "engine_config": {
+      "country": "tz",
+      "top_n": 5,
+      "backend": "rapidocr-onnxruntime (PP-OCR, Apache-2.0)"
+    },
+    "detected": true,
+    "plates_count": 1,
+    "recognized_plate": "HR98AA7777",
+    "confidence": 99.47,
+    "candidates": [
+      {
+        "plate": "HR98AA7777",
+        "confidence": 99.47,
+        "matches_template": false
+      }
+    ],
+    "coordinates": [
+      {
+        "x": 246,
+        "y": 218
+      },
+      {
+        "x": 486,
+        "y": 212
+      },
+      {
+        "x": 487,
+        "y": 245
+      },
+      {
+        "x": 247,
+        "y": 252
+      }
+    ],
+    "processing_time_ms": 2044.5,
+    "engine_reported_time_ms": 2044.5,
+    "actual_plate": "",
+    "comparison": {
+      "status": "UNVERIFIED",
+      "actual_normalized": "",
+      "recognized_normalized": "HR98AA7777",
+      "similarity": null,
+      "matched_in_top_candidates": false,
+      "matched_candidate_rank": null,
+      "character_confusions": []
+    },
+    "result_status": "UNVERIFIED",
+    "id": "bf5fcd0b9cc0",
+    "tested_at": "2026-12-10T12:45:51.828849+00:00"
+  },
+  {
+    "image_id": "b1b27bafd81b",
+    "original_filename": "autoscan_YENFW799_1796906780115.jpg",
+    "stored_filename": "b1b27bafd81b_autoscan_YENFW799_1796906780115.jpg",
+    "image_url": "/uploads/b1b27bafd81b_autoscan_YENFW799_1796906780115.jpg",
+    "file_size_bytes": 47438,
+    "category": "Private cars",
+    "tags": [
+      "Live camera"
+    ],
+    "notes": "Captured via Live Camera Auto-Scan",
+    "engine_name": "paddleocr",
+    "engine_config": {
+      "country": "tz",
+      "top_n": 5,
+      "backend": "rapidocr-onnxruntime (PP-OCR, Apache-2.0)"
+    },
+    "detected": true,
+    "plates_count": 3,
+    "recognized_plate": "YENFW799",
+    "confidence": 92.28,
+    "candidates": [
+      {
+        "plate": "YENFW799",
+        "confidence": 92.28,
+        "matches_template": false
+      },
+      {
+        "plate": "SLK FKJ\u00b725",
+        "confidence": 83.63,
+        "matches_template": false
+      },
+      {
+        "plate": "HR98AA7777",
+        "confidence": 99.55,
+        "matches_template": false
+      }
+    ],
+    "coordinates": [
+      {
+        "x": 24,
+        "y": 72
+      },
+      {
+        "x": 206,
+        "y": 79
+      },
+      {
+        "x": 204,
+        "y": 144
+      },
+      {
+        "x": 22,
+        "y": 138
+      }
+    ],
+    "processing_time_ms": 4274.93,
+    "engine_reported_time_ms": 4274.93,
+    "actual_plate": "",
+    "comparison": {
+      "status": "UNVERIFIED",
+      "actual_normalized": "",
+      "recognized_normalized": "YENFW799",
+      "similarity": null,
+      "matched_in_top_candidates": false,
+      "matched_candidate_rank": null,
+      "character_confusions": []
+    },
+    "result_status": "UNVERIFIED",
+    "id": "33a472d0c862",
+    "tested_at": "2026-12-10T12:46:24.544288+00:00"
+  },
+  {
+    "image_id": "3fa57bde5bfe",
+    "original_filename": "autoscan_T811DQQ_1796906793888.jpg",
+    "stored_filename": "3fa57bde5bfe_autoscan_T811DQQ_1796906793888.jpg",
+    "image_url": "/uploads/3fa57bde5bfe_autoscan_T811DQQ_1796906793888.jpg",
+    "file_size_bytes": 59129,
+    "category": "Private cars",
+    "tags": [
+      "Live camera"
+    ],
+    "notes": "Captured via Live Camera Auto-Scan",
+    "engine_name": "paddleocr",
+    "engine_config": {
+      "country": "tz",
+      "top_n": 5,
+      "backend": "rapidocr-onnxruntime (PP-OCR, Apache-2.0)"
+    },
+    "detected": true,
+    "plates_count": 4,
+    "recognized_plate": "T811 DQQ",
+    "confidence": 93.24,
+    "candidates": [
+      {
+        "plate": "T811 DQQ",
+        "confidence": 93.24,
+        "matches_template": true
+      },
+      {
+        "plate": "T811",
+        "confidence": 89.65,
+        "matches_template": false
+      },
+      {
+        "plate": "HG 7C",
+        "confidence": 79.11,
+        "matches_template": false
+      },
+      {
+        "plate": "0Pl n\uff01Aa",
+        "confidence": 56.34,
+        "matches_template": false
+      }
+    ],
+    "coordinates": [
+      {
+        "x": 365,
+        "y": 138
+      },
+      {
+        "x": 502,
+        "y": 138
+      },
+      {
+        "x": 502,
+        "y": 254
+      },
+      {
+        "x": 365,
+        "y": 254
+      }
+    ],
+    "processing_time_ms": 5373.43,
+    "engine_reported_time_ms": 5373.43,
+    "actual_plate": "",
+    "comparison": {
+      "status": "UNVERIFIED",
+      "actual_normalized": "",
+      "recognized_normalized": "T811DQQ",
+      "similarity": null,
+      "matched_in_top_candidates": false,
+      "matched_candidate_rank": null,
+      "character_confusions": []
+    },
+    "result_status": "UNVERIFIED",
+    "id": "733a8fb27eb0",
+    "tested_at": "2026-12-10T12:46:39.390041+00:00"
+  }
+]

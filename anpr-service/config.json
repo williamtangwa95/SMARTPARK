@@ -1,0 +1,12 @@
+{
+  "engine": "paddleocr",
+  "paddleocr": {
+    "mode": "tz",
+    "top_n": 5,
+    "min_confidence": 80
+  },
+  "upload": {
+    "max_file_size_mb": 15,
+    "allowed_extensions": ["jpg", "jpeg", "png", "bmp"]
+  }
+}

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <title>@yield('title', 'SmartPark') — Multi-Location Parking Management</title>
+  <link rel="icon" type="image/png" href="{{ asset('images/smartpark-icon.png') }}">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    :root { --sp-sky: #0ea5e9; --sp-sky-dark: #0284c7; --sp-sky-soft: #f0f9ff; }
+    body { background-color: #f8fafc; color: #1e293b; font-family: "Segoe UI", system-ui, sans-serif; }
+    .sp-nav {
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 3px solid var(--sp-sky);
+      border-bottom: 1px solid #e2e8f0;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+      padding-top: 0.55rem;
+      padding-bottom: 0.55rem;
+    }
+    .sp-nav-divider { width: 1px; height: 26px; background: #e2e8f0; margin: 0 0.75rem; }
+    .sp-nav .nav-link {
+      color: #475569;
+      font-weight: 600;
+      font-size: 0.88rem;
+      padding: 0.48rem 0.9rem;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: all 0.16s ease;
+    }
+    .sp-nav .nav-link:hover {
+      background-color: var(--sp-sky-soft);
+      color: var(--sp-sky-dark);
+    }
+    .sp-nav .nav-link.active {
+      background: linear-gradient(135deg, var(--sp-sky), var(--sp-sky-dark));
+      color: #ffffff !important;
+      box-shadow: 0 3px 10px rgba(14, 165, 233, 0.28);
+    }
+    .sp-user-pill {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 999px;
+      padding: 0.28rem 0.85rem 0.28rem 0.35rem;
+      transition: all 0.16s ease;
+    }
+    .sp-user-pill:hover, .sp-user-pill[aria-expanded="true"] {
+      background: var(--sp-sky-soft);
+      border-color: #bae6fd;
+    }
+    .sp-user-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0ea5e9, #0369a1);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.8rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .sp-user-menu {
+      min-width: 210px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.1);
+      padding: 0.4rem;
+    }
+    .sp-user-menu .dropdown-item {
+      border-radius: 8px;
+      font-weight: 500;
+    }
+    @media (max-width: 991.98px) {
+      .sp-nav .navbar-nav { width: 100%; }
+      .sp-nav .nav-item { width: 100%; }
+      .sp-nav .nav-link {
+        display: flex;
+        width: 100%;
+        padding: 0.62rem 1rem;
+      }
+      .sp-nav .dropdown { width: 100%; }
+      .sp-user-pill {
+        display: flex !important;
+        width: 100%;
+        border-radius: 12px;
+        padding: 0.5rem 0.9rem;
+      }
+      .sp-user-pill::after { margin-left: auto; }
+      .sp-user-menu { width: 100%; }
+    }
+    .btn-sky { background: var(--sp-sky); border-color: var(--sp-sky); color: #fff; font-weight: 600; }
+    .btn-sky:hover { background: var(--sp-sky-dark); border-color: var(--sp-sky-dark); color: #fff; }
+    .sp-page-hero {
+      background-color: #0284c7;
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 0.9rem 1.3rem;
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.14);
+      margin-bottom: 1rem;
+    }
+    .sp-card { border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 2px 6px rgba(15,23,42,.04); background: #fff; }
+    .plate-badge { display: inline-block; white-space: nowrap; line-height: 1.25; font-family: Consolas, monospace; font-weight: 800; background: #fef9c3; border: 2px solid #0f172a; padding: 3px 10px; border-radius: 6px; letter-spacing: .08em; }
+    .btn-copy-plate { border: 1px solid #cbd5e1; background: #ffffff; color: #475569; border-radius: 6px; padding: 3px 7px; font-size: 0.78rem; line-height: 1.2; transition: all 0.15s ease; }
+    .btn-copy-plate:hover { background: #f0f9ff; border-color: #38bdf8; color: #0284c7; }
+    .btn-copy-plate.copied { background: #dcfce7; border-color: #22c55e; color: #15803d; }
+    .cam-box { position: relative; background: #0f172a; border-radius: 10px; overflow: hidden; aspect-ratio: 16/10; }
+    .cam-box video { width: 100%; height: 100%; object-fit: cover; }
+    .cam-reticle { position: absolute; width: 68%; height: 50%; top: 25%; left: 16%; border: 3px solid #38bdf8; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(15,23,42,.4); pointer-events: none; }
+  </style>
+</head>
+<body>
+@auth
+<nav class="navbar navbar-expand-lg sp-nav sticky-top">
+  <div class="container-fluid px-3 px-lg-4">
+    <a class="navbar-brand d-flex align-items-center py-0 me-1" href="{{ route('dashboard') }}">
+      <img src="{{ asset('images/smartpark-logo.png') }}" alt="SmartPark" style="height: 36px; width: auto;">
+    </a>
+    <span class="sp-nav-divider d-none d-lg-inline-block"></span>
+    <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#spNavbar">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse mt-2 mt-lg-0" id="spNavbar">
+      <ul class="navbar-nav me-auto gap-1">
+        <li class="nav-item"><a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
+        @if(auth()->user()->can('register vehicle entry') || auth()->user()->can('process vehicle exit'))
+        <li class="nav-item"><a class="nav-link {{ request()->routeIs('gate.*') ? 'active' : '' }}" href="{{ route('gate.scan') }}"><i class="bi bi-upc-scan"></i><span>Scan</span></a></li>
+        @endif
+        <li class="nav-item"><a class="nav-link {{ request()->routeIs('locations.*') ? 'active' : '' }}" href="{{ route('locations.index') }}"><i class="bi bi-geo-alt"></i><span>Locations</span></a></li>
+        <li class="nav-item"><a class="nav-link {{ request()->routeIs('cameras.*') ? 'active' : '' }}" href="{{ route('cameras.index') }}"><i class="bi bi-camera-video"></i><span>Cameras</span></a></li>
+        @if(auth()->user()->can('manage rates') || auth()->user()->can('manage vehicle categories'))
+        <li class="nav-item"><a class="nav-link {{ request()->routeIs('catalog.*') ? 'active' : '' }}" href="{{ route('catalog.index') }}"><i class="bi bi-sliders"></i><span>Rates &amp; Capacity</span></a></li>
+        @endif
+        @if(auth()->user()->can('manage attendants') || auth()->user()->can('manage managers'))
+        <li class="nav-item"><a class="nav-link {{ request()->routeIs('staff.*') ? 'active' : '' }}" href="{{ route('staff.index') }}"><i class="bi bi-people"></i><span>Staff</span></a></li>
+        @endif
+        @if(auth()->user()->can('view location reports') || auth()->user()->can('view consolidated reports'))
+        <li class="nav-item"><a class="nav-link {{ request()->routeIs('reports.*') ? 'active' : '' }}" href="{{ route('reports.index') }}"><i class="bi bi-file-earmark-bar-graph"></i><span>Reports</span></a></li>
+        @endif
+      </ul>
+      <div class="dropdown mt-2 mt-lg-0">
+        <a href="#" class="sp-user-pill d-inline-flex align-items-center gap-2 text-decoration-none text-dark dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+          <span class="sp-user-avatar">
+            {{ collect(explode(' ', trim(auth()->user()->name)))->filter()->map(fn($p) => strtoupper(substr($p, 0, 1)))->take(2)->implode('') ?: 'U' }}
+          </span>
+          <div class="text-start small lh-sm pe-1">
+            <div class="fw-semibold">{{ auth()->user()->name }}</div>
+            <div class="text-muted" style="font-size:.72rem;">{{ auth()->user()->getRoleNames()->first() }}</div>
+          </div>
+        </a>
+        <ul class="dropdown-menu dropdown-menu-end sp-user-menu mt-2">
+          <li><a class="dropdown-item small py-2" href="{{ route('profile.show') }}"><i class="bi bi-person-circle me-2 text-primary"></i>My Profile</a></li>
+          <li><a class="dropdown-item small py-2" href="{{ route('profile.show') }}#password-section"><i class="bi bi-shield-lock me-2 text-primary"></i>Change Password</a></li>
+          <li><hr class="dropdown-divider my-1"></li>
+          <li>
+            <form method="POST" action="{{ route('logout') }}">
+              @csrf
+              <button type="submit" class="dropdown-item small py-2 text-danger"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</button>
+            </form>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</nav>
+@endauth
+
+<main class="container-fluid px-3 px-lg-4 py-4">
+  @if(session('success'))
+    <div class="alert alert-success alert-dismissible fade show">{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+  @endif
+  @if($errors->any())
+    <div class="alert alert-danger alert-dismissible fade show">
+      <ul class="mb-0">@foreach($errors->all() as $err)<li>{{ $err }}</li>@endforeach</ul>
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  @endif
+  @yield('content')
+</main>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') } });
+  $(document).on('click', '.btn-toggle-password', function () {
+    const $input = $(this).closest('.input-group').find('input');
+    const isPassword = $input.attr('type') === 'password';
+    $input.attr('type', isPassword ? 'text' : 'password');
+    $(this).find('i').toggleClass('bi-eye bi-eye-slash');
+  });
+
+  $(document).on('click', '.btn-copy-plate', function () {
+    const $btn = $(this);
+    const plate = String($btn.data('plate') || '').trim();
+    if (!plate) return;
+
+    const markCopied = () => {
+      const $icon = $btn.find('i');
+      $btn.addClass('copied').attr('title', 'Copied!');
+      $icon.removeClass('bi-clipboard').addClass('bi-check2');
+      setTimeout(() => {
+        $btn.removeClass('copied').attr('title', 'Copy plate number');
+        $icon.removeClass('bi-check2').addClass('bi-clipboard');
+      }, 1500);
+    };
+
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(plate).then(markCopied).catch(() => fallbackCopy(plate, markCopied));
+    } else {
+      fallbackCopy(plate, markCopied);
+    }
+  });
+
+  function fallbackCopy(text, onDone) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    if (typeof onDone === 'function') onDone();
+  }
+</script>
+@stack('scripts')
+</body>
+</html>
