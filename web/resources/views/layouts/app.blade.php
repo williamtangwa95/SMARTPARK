@@ -171,9 +171,6 @@
 @endauth
 
 <main class="container-fluid px-3 px-lg-4 py-4">
-  @if(session('success'))
-    <div class="alert alert-success alert-dismissible fade show">{{ session('success') }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
-  @endif
   @if($errors->any())
     <div class="alert alert-danger alert-dismissible fade show">
       <ul class="mb-0">@foreach($errors->all() as $err)<li>{{ $err }}</li>@endforeach</ul>
@@ -185,8 +182,40 @@
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
   $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') } });
+
+  window.spSwalSuccess = function (message, title = 'Success', html = null) {
+    if (typeof Swal === 'undefined') return;
+    const opts = {
+      icon: 'success',
+      title: title,
+      confirmButtonColor: '#0284c7',
+      timer: 3500,
+      timerProgressBar: true,
+    };
+    if (html) opts.html = html;
+    else opts.text = message;
+    return Swal.fire(opts);
+  };
+
+  window.spSwalError = function (message, title = 'Error') {
+    if (typeof Swal === 'undefined') return;
+    return Swal.fire({
+      icon: 'error',
+      title: title,
+      text: message,
+      confirmButtonColor: '#0284c7',
+    });
+  };
+
+  @if(session('success'))
+    window.spSwalSuccess(@json(session('success')));
+  @endif
+  @if(session('error'))
+    window.spSwalError(@json(session('error')));
+  @endif
   $(document).on('click', '.btn-toggle-password', function () {
     const $input = $(this).closest('.input-group').find('input');
     const isPassword = $input.attr('type') === 'password';

@@ -535,8 +535,12 @@
 
     $.post(url)
       .done(function (res) {
-        showCameraAlert('success', `<strong>${res.camera_name}</strong>: detected <strong>${res.detected_total}</strong> vehicle(s) in ${res.processing_time_ms} ms. Refreshing totals...`);
-        setTimeout(() => window.location.reload(), 700);
+        window.spSwalSuccess(
+          '',
+          'Camera Scan Complete',
+          `<strong>${res.camera_name}</strong> detected <strong>${res.detected_total}</strong> vehicle(s) in ${res.processing_time_ms} ms.`
+        );
+        setTimeout(() => window.location.reload(), 1200);
       })
       .fail(function (xhr) {
         const msg = xhr.responseJSON?.error || 'Could not scan camera stream.';
@@ -565,8 +569,12 @@
       contentType: false,
     })
       .done(function (res) {
-        showCameraAlert('success', `<strong>${res.camera_name}</strong>: detected <strong>${res.detected_total}</strong> vehicle(s) in ${res.processing_time_ms} ms. Updating dashboard comparison...`);
-        setTimeout(() => window.location.reload(), 700);
+        window.spSwalSuccess(
+          '',
+          'Photo Count Complete',
+          `<strong>${res.camera_name}</strong> detected <strong>${res.detected_total}</strong> vehicle(s) in ${res.processing_time_ms} ms.`
+        );
+        setTimeout(() => window.location.reload(), 1200);
       })
       .fail(function (xhr) {
         const msg = xhr.responseJSON?.error || 'Vehicle counting failed.';
@@ -587,8 +595,11 @@
         if (res.scanned_count === 0) {
           showCameraAlert('info', 'No active cameras with RTSP/HTTP stream URLs found. Use <strong>Test Photo</strong> on a camera or add a stream URL.');
         } else {
-          showCameraAlert('success', `Scanned <strong>${res.scanned_count}</strong> camera(s): ${res.succeeded} succeeded, ${res.failed} offline. Refreshing...`);
-          setTimeout(() => window.location.reload(), 800);
+          window.spSwalSuccess(
+            `Scanned ${res.scanned_count} camera(s): ${res.succeeded} succeeded, ${res.failed} offline.`,
+            'All Cameras Scanned'
+          );
+          setTimeout(() => window.location.reload(), 1200);
         }
       })
       .fail(function (xhr) {

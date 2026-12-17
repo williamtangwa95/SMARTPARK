@@ -757,7 +757,12 @@
     $.ajax({
       url: '{{ route("gate.entry.store") }}', type: 'POST', data: fd, processData: false, contentType: false,
       success: function(res) {
-        $('#entryFeedback').html(`<div class="alert alert-success py-2">Session <strong>${res.session.ticket_number}</strong> started for <strong>${res.session.vehicle.plate_number_raw}</strong>! Rate locked: ${Number(res.session.entry_hourly_rate).toLocaleString()} TZS/hr.</div>`);
+        $('#entryFeedback').empty();
+        window.spSwalSuccess(
+          '',
+          'Vehicle Checked In',
+          `Session <strong>${res.session.ticket_number}</strong> started for <strong>${res.session.vehicle.plate_number_raw}</strong>.<br>Locked rate: <strong>${Number(res.session.entry_hourly_rate).toLocaleString()} TZS/hr</strong>`
+        );
         $('#entryForm')[0].reset(); syncLocation(); $('#entryScanId').val(''); $('#anprMeta').empty();
       },
       error: function(xhr) {
@@ -784,7 +789,10 @@
 
   $(document).on('click', '#btnPayCash', function(){
     $.post(`/gate/exit/${activeSessionId}/pay-cash`, { amount_tendered: $('#cashTendered').val() })
-      .done(() => lookupExit(false))
+      .done(() => {
+        window.spSwalSuccess('Cash payment recorded successfully.', 'Payment Recorded');
+        lookupExit(false);
+      })
       .fail(xhr => $('#exitActionAlert').html(`<div class="alert alert-danger py-2 small">${xhr.responseJSON?.message || 'Cash error'}</div>`));
   });
 
@@ -797,8 +805,9 @@
   $(document).on('click', '#btnCompleteCheckout', function(){
     $.post(`/gate/exit/${activeSessionId}/checkout`, { exit_anpr_scan_id: exitScanId })
       .done(res => {
-        const pdfLink = res.receipt ? `<a class="btn btn-sm btn-outline-dark ms-2" href="/receipts/${res.receipt.id}/pdf">Download Receipt PDF</a>` : '';
-        $('#exitSessionPanel').html(`<div class="alert alert-success"><i class="bi bi-check-circle-fill me-1"></i>Checkout completed! ${pdfLink}</div>`);
+        const pdfLink = res.receipt ? `<div class="mt-2"><a class="btn btn-sm btn-outline-primary" href="/receipts/${res.receipt.id}/pdf"><i class="bi bi-file-earmark-pdf me-1"></i>Download Receipt PDF</a></div>` : '';
+        $('#exitSessionPanel').html(`<div class="text-center text-muted py-4 small"><i class="bi bi-upc-scan fs-2 text-primary opacity-50 d-block mb-2"></i>Scan or enter a plate to check match &amp; checkout.${pdfLink}</div>`);
+        window.spSwalSuccess('', 'Checkout Completed', `Vehicle checked out successfully!${pdfLink}`);
         $('#exitPlateInput').val(''); $('#anprMeta').empty(); lastScannedPlate = null; exitScanId = null;
         loadActiveInsideVehicles();
       })
