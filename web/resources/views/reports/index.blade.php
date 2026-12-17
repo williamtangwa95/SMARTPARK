@@ -129,26 +129,18 @@
   <div class="tab-content">
     <!-- TAB 1: PARKING SESSIONS -->
     <div class="tab-pane fade show active" id="rep-sessions" role="tabpanel">
-      <div class="row g-2 align-items-center mb-3">
-        <div class="col-md-5">
-          <div class="input-group input-group-sm">
-            <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
-            <input type="text" id="sessionSearch" class="form-control" placeholder="Search ticket, plate, branch, or category...">
-          </div>
-        </div>
-        <div class="col-md-7 d-flex justify-content-md-end">
-          <select id="sessionStatusFilter" class="form-select form-select-sm" style="max-width: 200px;">
-            <option value="ALL">All Statuses</option>
-            <option value="active">Active</option>
-            <option value="pending_payment">Pending Payment</option>
-            <option value="completed">Completed</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
-        </div>
+      <div class="d-flex justify-content-end mb-2">
+        <select id="sessionStatusFilter" class="form-select form-select-sm" style="max-width: 200px;">
+          <option value="">All Statuses</option>
+          <option value="active">Active</option>
+          <option value="pending_payment">Pending Payment</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
       </div>
 
       <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table id="dtReportSessions" class="table table-hover align-middle mb-0 w-100">
           <thead class="table-light">
             <tr>
               <th>Ticket</th>
@@ -161,44 +153,7 @@
               <th>Status</th>
             </tr>
           </thead>
-          <tbody id="sessionsTableBody">
-            @forelse($report['sessions'] as $s)
-            @php
-              $statusBadge = match($s->session_status) {
-                'completed' => 'bg-success-subtle text-success border border-success-subtle',
-                'active' => 'bg-info-subtle text-dark border border-info-subtle',
-                'pending_payment' => 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
-                default => 'bg-secondary-subtle text-secondary',
-              };
-            @endphp
-            <tr class="session-row"
-                data-search="{{ strtolower($s->ticket_number . ' ' . ($s->vehicle?->plate_number_raw ?? '') . ' ' . ($s->location?->name ?? '') . ' ' . ($s->category?->name ?? '')) }}"
-                data-status="{{ $s->session_status }}">
-              <td class="small font-monospace text-nowrap">{{ $s->ticket_number }}</td>
-              <td class="text-nowrap">
-                <div class="d-inline-flex align-items-center gap-1">
-                  <span class="plate-badge">{{ $s->vehicle?->plate_number_raw ?? '-' }}</span>
-                  @if($s->vehicle?->plate_number_raw)
-                    <button type="button" class="btn-copy-plate" data-plate="{{ $s->vehicle->plate_number_raw }}" title="Copy plate number" aria-label="Copy plate {{ $s->vehicle->plate_number_raw }}">
-                      <i class="bi bi-clipboard"></i>
-                    </button>
-                  @endif
-                </div>
-              </td>
-              <td class="small">
-                <div class="fw-semibold">{{ $s->location?->name ?? '-' }}</div>
-                <div class="text-muted">{{ $s->category?->name ?? '-' }} &bull; {{ number_format((float)$s->entry_hourly_rate, 0) }} TZS/hr</div>
-              </td>
-              <td class="small text-nowrap">{{ $s->entry_time?->format('Y-m-d H:i') ?? '-' }}</td>
-              <td class="small text-nowrap">{{ $s->exit_time?->format('Y-m-d H:i') ?? '—' }}</td>
-              <td class="text-center fw-semibold">{{ $s->billable_hours ?? '—' }}</td>
-              <td class="text-end fw-bold text-nowrap">{{ number_format((float)$s->total_amount, 0) }}</td>
-              <td><span class="badge rounded-pill px-2 py-1 {{ $statusBadge }}">{{ strtoupper(str_replace('_', ' ', $s->session_status)) }}</span></td>
-            </tr>
-            @empty
-            <tr><td colspan="8" class="text-center text-muted py-4">No parking sessions recorded for the selected period.</td></tr>
-            @endforelse
-          </tbody>
+          <tbody></tbody>
         </table>
       </div>
     </div>
@@ -246,16 +201,10 @@
       </div>
     </div>
 
-    <!-- TAB 3: AUDIT LOGS -->
+    <!-- TAB 3: AUDIT LOGS (Server-Side DataTable) -->
     <div class="tab-pane fade" id="rep-audit" role="tabpanel">
-      <div class="mb-3" style="max-width: 340px;">
-        <div class="input-group input-group-sm">
-          <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
-          <input type="text" id="auditSearch" class="form-control" placeholder="Filter audit logs by action, user, or reason...">
-        </div>
-      </div>
       <div class="table-responsive">
-        <table class="table table-hover table-sm align-middle mb-0 small">
+        <table id="dtReportAudits" class="table table-hover table-sm align-middle mb-0 small w-100">
           <thead class="table-light">
             <tr>
               <th>Timestamp</th>
@@ -265,19 +214,7 @@
               <th>IP Address</th>
             </tr>
           </thead>
-          <tbody>
-            @forelse($report['audit_logs'] as $log)
-            <tr class="audit-row" data-search="{{ strtolower($log->action . ' ' . ($log->user?->name ?? 'system') . ' ' . ($log->reason ?? '')) }}">
-              <td class="text-nowrap text-muted">{{ $log->created_at?->format('Y-m-d H:i:s') }}</td>
-              <td><span class="badge bg-light text-dark border font-monospace">{{ $log->action }}</span></td>
-              <td class="fw-semibold">{{ $log->user?->name ?? 'System / Webhook' }}</td>
-              <td>{{ $log->reason ?: '—' }}</td>
-              <td class="font-monospace text-muted">{{ $log->ip_address ?: '—' }}</td>
-            </tr>
-            @empty
-            <tr><td colspan="5" class="text-center text-muted py-4">No audit events recorded yet.</td></tr>
-            @endforelse
-          </tbody>
+          <tbody></tbody>
         </table>
       </div>
     </div>
@@ -297,22 +234,74 @@
     localStorage.setItem('smartpark_report_tab', $(e.target).data('tab-key'));
   });
 
-  function filterSessions() {
-    const q = ($('#sessionSearch').val() || '').trim().toLowerCase();
-    const st = $('#sessionStatusFilter').val();
-    $('.session-row').each(function(){
-      $(this).toggle($(this).data('search').includes(q) && (st === 'ALL' || $(this).data('status') === st));
-    });
-  }
-  $('#sessionSearch').on('input', filterSessions);
-  $('#sessionStatusFilter').on('change', filterSessions);
+  const dtSessions = $('#dtReportSessions').DataTable(window.spDataTableDefaults({
+    serverSide: true,
+    ajax: {
+      url: "{{ route('dt.reports.sessions') }}",
+      data: function (d) {
+        d.from = @json($filters['from'] ?? '');
+        d.to = @json($filters['to'] ?? '');
+        d.location_id = @json($filters['location_id'] ?? '');
+        d.status = $('#sessionStatusFilter').val() || '';
+      }
+    },
+    order: [[3, 'desc']],
+    columns: [
+      { data: 'ticket_number', className: 'small font-monospace text-nowrap' },
+      { data: 'plate', orderable: false, render: (d) => window.spPlateCell(d) },
+      {
+        data: 'location_name',
+        orderable: false,
+        className: 'small',
+        render: (_, __, row) => `<div class="fw-semibold">${window.spEscapeHtml(row.location_name)}</div><div class="text-muted">${window.spEscapeHtml(row.category_name)} &bull; ${Number(row.entry_hourly_rate || 0).toLocaleString()} TZS/hr</div>`
+      },
+      { data: 'entry_time', className: 'small text-nowrap' },
+      { data: 'exit_time', className: 'small text-nowrap' },
+      { data: 'billable_hours', className: 'text-center fw-semibold', render: (d) => d ?? '—' },
+      { data: 'total_amount', className: 'text-end fw-bold text-nowrap', render: (d) => Number(d || 0).toLocaleString() },
+      {
+        data: 'session_status',
+        render: (d) => {
+          const map = {
+            completed: 'bg-success-subtle text-success border border-success-subtle',
+            active: 'bg-info-subtle text-dark border border-info-subtle',
+            pending_payment: 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+          };
+          const cls = map[d] || 'bg-secondary-subtle text-secondary';
+          return `<span class="badge rounded-pill px-2 py-1 ${cls}">${window.spEscapeHtml(String(d || '').replace('_', ' ').toUpperCase())}</span>`;
+        }
+      }
+    ],
+  }));
 
-  $('#auditSearch').on('input', function(){
-    const q = ($(this).val() || '').trim().toLowerCase();
-    $('.audit-row').each(function(){
-      $(this).toggle($(this).data('search').includes(q));
-    });
-  });
+  $('#sessionStatusFilter').on('change', () => dtSessions.ajax.reload());
+
+  let dtAudits = null;
+  function initAuditsTable() {
+    if (dtAudits) { dtAudits.columns.adjust(); return; }
+    dtAudits = $('#dtReportAudits').DataTable(window.spDataTableDefaults({
+      serverSide: true,
+      ajax: {
+        url: "{{ route('dt.reports.audits') }}",
+        data: function (d) {
+          d.from = @json($filters['from'] ?? '');
+          d.to = @json($filters['to'] ?? '');
+          d.location_id = @json($filters['location_id'] ?? '');
+        }
+      },
+      order: [[0, 'desc']],
+      columns: [
+        { data: 'created_at', className: 'text-nowrap text-muted' },
+        { data: 'action', render: (d) => `<span class="badge bg-light text-dark border font-monospace">${window.spEscapeHtml(d)}</span>` },
+        { data: 'user_name', orderable: false, className: 'fw-semibold' },
+        { data: 'reason' },
+        { data: 'ip_address', className: 'font-monospace text-muted' }
+      ],
+    }));
+  }
+
+  $('button[data-bs-target="#rep-audit"]').on('shown.bs.tab', initAuditsTable);
+  if (savedTab === 'audit') initAuditsTable();
 })(jQuery);
 </script>
 @endpush

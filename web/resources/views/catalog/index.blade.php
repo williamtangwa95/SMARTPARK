@@ -297,7 +297,7 @@
       </form>
 
       <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table id="dtCatalogCategories" class="table table-hover align-middle mb-0 w-100">
           <thead class="table-light">
             <tr>
               <th>Category Name</th>
@@ -625,6 +625,17 @@
     $('#editBrandForm').attr('action', $(this).data('url'));
     $('#editBrandName').val($(this).data('name') || '');
     brandModal.show();
+  });
+
+  // Enable DataTables (search, pagination, page length) on Catalog tables
+  $('table.table').each(function () {
+    const $tbl = $(this);
+    if ($.fn.DataTable.isDataTable(this)) return;
+    if ($tbl.find('tbody td[colspan]').length) return;
+    $tbl.DataTable(window.spDataTableDefaults({
+      pageLength: 10,
+      ordering: true,
+    }));
   });
 })(jQuery);
 </script>

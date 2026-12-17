@@ -362,14 +362,17 @@ class SmartParkAcceptanceTest extends TestCase
         $payments->recordCashPayment($sB, $this->owner, 3000);
         $workflow->completeCheckout($sB, $this->owner);
 
-        // 21. Owner sees consolidated reports (both locations)
-        $ownerReport = $this->actingAs($this->owner)->get('/reports');
-        $ownerReport->assertOk()->assertSee('T111 AAA')->assertSee('T222 BBB');
+        // 21. Owner sees consolidated reports (both locations) via page + server-side DataTable
+        $this->actingAs($this->owner)->get('/reports')->assertOk();
+        $ownerDt = $this->actingAs($this->owner)->getJson(route('dt.reports.sessions'));
+        $ownerDt->assertOk()->assertSee('T111 AAA')->assertSee('T222 BBB');
 
         // 22. Location Manager sees ONLY Parking A reports and gets 403 if filtering to Parking B
-        $mgrReport = $this->actingAs($managerA)->get('/reports');
-        $mgrReport->assertOk()->assertSee('T111 AAA')->assertDontSee('T222 BBB');
+        $this->actingAs($managerA)->get('/reports')->assertOk();
+        $mgrDt = $this->actingAs($managerA)->getJson(route('dt.reports.sessions'));
+        $mgrDt->assertOk()->assertSee('T111 AAA')->assertDontSee('T222 BBB');
         $this->actingAs($managerA)->get("/reports?location_id={$locB->id}")->assertForbidden();
+        $this->actingAs($managerA)->getJson(route('dt.reports.sessions', ['location_id' => $locB->id]))->assertForbidden();
 
         // 25. PDF report, Excel (.xlsx) report, and PDF receipt generate validly
         $pdfRes = $this->actingAs($this->owner)->get('/reports/export/pdf');

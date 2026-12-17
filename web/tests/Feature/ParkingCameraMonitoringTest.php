@@ -22,6 +22,7 @@ class ParkingCameraMonitoringTest extends TestCase
     private ParkingBusiness $business;
     private ParkingLocation $branchA;
     private ParkingLocation $branchB;
+    private User $superAdmin;
     private User $owner;
     private User $managerA;
     private User $attendantA;
@@ -55,6 +56,9 @@ class ParkingCameraMonitoringTest extends TestCase
             'is_active' => true,
         ]);
 
+        $this->superAdmin = User::factory()->create(['business_id' => null]);
+        $this->superAdmin->assignRole('Super Admin');
+
         $this->owner = User::factory()->create(['business_id' => $this->business->id]);
         $this->owner->assignRole('Business Owner');
 
@@ -78,8 +82,8 @@ class ParkingCameraMonitoringTest extends TestCase
     {
         Storage::fake('public');
 
-        // Register 2 monitoring cameras at Posta Branch
-        $this->actingAs($this->owner)->post(route('cameras.store'), [
+        // Register 2 monitoring cameras at Posta Branch (Super Admin only)
+        $this->actingAs($this->superAdmin)->post(route('cameras.store'), [
             'location_id' => $this->branchA->id,
             'name' => 'North Yard Cam',
             'zone_name' => 'Zone A',
@@ -88,7 +92,7 @@ class ParkingCameraMonitoringTest extends TestCase
             'is_active' => 1,
         ])->assertRedirect();
 
-        $this->actingAs($this->owner)->post(route('cameras.store'), [
+        $this->actingAs($this->superAdmin)->post(route('cameras.store'), [
             'location_id' => $this->branchA->id,
             'name' => 'South Yard Cam',
             'zone_name' => 'Zone B',
@@ -158,8 +162,8 @@ class ParkingCameraMonitoringTest extends TestCase
             ->assertSee('Live on Parking')
             ->assertSee('+2 Unregistered');
 
-        // Cameras page loads cleanly
-        $this->actingAs($this->owner)->get(route('cameras.index'))
+        // Cameras page loads cleanly for Super Admin
+        $this->actingAs($this->superAdmin)->get(route('cameras.index'))
             ->assertOk()
             ->assertSee('North Yard Cam')
             ->assertSee('South Yard Cam');
@@ -176,9 +180,21 @@ class ParkingCameraMonitoringTest extends TestCase
             'is_active' => true,
         ]);
 
-        // Location Manager & Attendant cannot access /cameras configuration page or create/delete cameras
+        // Business Owner, Location Manager & Attendant cannot access /cameras configuration page or create/delete cameras
+        $this->actingAs($this->owner)->get(route('cameras.index'))->assertForbidden();
+        $this->actingAs($this->owner)->post(route('cameras.store'), [
+            'location_id' => $this->branchA->id,
+            'name' => 'Owner Cam',
+            'stream_type' => ParkingCamera::STREAM_MANUAL_TEST,
+        ])->assertForbidden();
         $this->actingAs($this->managerA)->get(route('cameras.index'))->assertForbidden();
         $this->actingAs($this->attendantA)->get(route('cameras.index'))->assertForbidden();
+
+        // Owner, Manager & Attendant still see Live on Parking summary on Dashboard (without + Add Camera link)
+        $this->actingAs($this->owner)->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('Live on Parking')
+            ->assertDontSee('+ Add Camera');
 
         $this->actingAs($this->managerA)->post(route('cameras.store'), [
             'location_id' => $this->branchA->id,

@@ -50,17 +50,14 @@ class LocationController extends Controller
         }
 
         $location->load(['business', 'rates.category', 'capacities.category', 'users.roles']);
-        $activeSessions = ParkingSession::query()
+        $activeSessionsCount = ParkingSession::query()
             ->where('location_id', $location->id)
             ->whereIn('session_status', [ParkingSession::STATUS_ACTIVE, ParkingSession::STATUS_PENDING_PAYMENT])
-            ->with(['vehicle', 'category'])
-            ->latest('entry_time')
-            ->limit(15)
-            ->get();
+            ->count();
 
         $ratesByCategory = $location->rates->keyBy('vehicle_category_id');
 
-        return view('locations.show', compact('location', 'occupancy', 'activeSessions', 'ratesByCategory'));
+        return view('locations.show', compact('location', 'occupancy', 'activeSessionsCount', 'ratesByCategory'));
     }
 
     public function store(Request $request): RedirectResponse|JsonResponse

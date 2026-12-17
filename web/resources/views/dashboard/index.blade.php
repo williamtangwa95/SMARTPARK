@@ -164,7 +164,7 @@
       <div class="d-flex justify-content-between align-items-start gap-2">
         <div>
           <div class="dash-kpi-label">Active Vehicles Parked</div>
-          <div class="dash-kpi-value mt-1">{{ $activeSessions->count() }} <span class="fs-6 fw-normal text-muted">/ {{ number_format($totalCapacity) }} spaces</span></div>
+          <div class="dash-kpi-value mt-1">{{ $activeSessionsCount }} <span class="fs-6 fw-normal text-muted">/ {{ number_format($totalCapacity) }} spaces</span></div>
         </div>
         <span class="dash-kpi-icon text-info" style="background:#ecfeff;"><i class="bi bi-car-front-fill"></i></span>
       </div>
@@ -186,7 +186,7 @@
             @elseif($camStatus === 'unchecked')
               <span id="dashCamBadge" class="badge rounded-pill bg-secondary-subtle text-secondary">Not Scanned</span>
             @else
-              @if($user->isSuperAdmin() || $user->isBusinessOwner())
+              @if($user->isSuperAdmin())
                 <a href="{{ route('cameras.index') }}" class="badge rounded-pill bg-light text-primary border text-decoration-none">+ Add Camera</a>
               @else
                 <span class="badge rounded-pill bg-light text-muted border">No Cameras</span>
@@ -291,7 +291,7 @@
             @elseif($locCam['status'] === 'fewer_detected')
               <span class="badge bg-warning-subtle text-warning-emphasis">{{ $locCam['variance'] }} vs System</span>
             @else
-              @if($user->isSuperAdmin() || $user->isBusinessOwner())
+              @if($user->isSuperAdmin())
                 <a href="{{ route('cameras.index', ['location_id' => $loc->id]) }}" class="text-primary text-decoration-none fw-semibold">Scan &rarr;</a>
               @else
                 <span class="badge bg-secondary-subtle text-secondary">Not Scanned</span>
@@ -326,22 +326,22 @@
         <ul class="nav nav-pills dash-mini-tabs gap-1" role="tablist">
           <li class="nav-item">
             <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#dash-active" type="button">
-              <i class="bi bi-car-front me-1"></i>Active Sessions <span class="badge bg-light text-dark ms-1">{{ $activeSessions->count() }}</span>
+              <i class="bi bi-car-front me-1"></i>Active Sessions <span class="badge bg-light text-dark ms-1">{{ $activeSessionsCount }}</span>
             </button>
           </li>
           <li class="nav-item">
             <button class="nav-link" data-bs-toggle="pill" data-bs-target="#dash-recent" type="button">
-              <i class="bi bi-check2-circle me-1"></i>Recent Checkouts <span class="badge bg-light text-dark ms-1">{{ $recentCompleted->count() }}</span>
+              <i class="bi bi-check2-circle me-1"></i>Recent Checkouts <span class="badge bg-light text-dark ms-1">{{ $completedSessionsCount }}</span>
             </button>
           </li>
         </ul>
       </div>
 
       <div class="tab-content">
-        <!-- Active Sessions Tab -->
+        <!-- Active Sessions Tab (Server-Side DataTable) -->
         <div class="tab-pane fade show active" id="dash-active">
           <div class="table-responsive">
-            <table class="table table-hover table-sm align-middle mb-0">
+            <table id="dtDashActive" class="table table-hover table-sm align-middle mb-0 w-100">
               <thead class="table-light">
                 <tr>
                   <th>Ticket</th>
@@ -351,49 +351,15 @@
                   <th>Status</th>
                 </tr>
               </thead>
-              <tbody>
-              @forelse($activeSessions->take(15) as $s)
-                <tr>
-                  <td class="small font-monospace text-nowrap">{{ $s->ticket_number }}</td>
-                  <td class="text-nowrap">
-                    <div class="d-inline-flex align-items-center gap-1">
-                      <span class="plate-badge">{{ $s->vehicle?->plate_number_raw }}</span>
-                      @if($s->vehicle?->plate_number_raw)
-                        <button type="button" class="btn-copy-plate" data-plate="{{ $s->vehicle->plate_number_raw }}" title="Copy plate number" aria-label="Copy plate {{ $s->vehicle->plate_number_raw }}">
-                          <i class="bi bi-clipboard"></i>
-                        </button>
-                      @endif
-                    </div>
-                  </td>
-                  <td class="small">
-                    <div class="fw-semibold">{{ $s->location?->name }}</div>
-                    <div class="text-muted">{{ $s->category?->name }}</div>
-                  </td>
-                  <td class="small text-nowrap">{{ $s->entry_time?->format('H:i d/m') }}</td>
-                  <td>
-                    <span class="badge rounded-pill {{ $s->payment_status === 'paid' ? 'bg-success-subtle text-success' : 'bg-info-subtle text-dark' }}">
-                      {{ strtoupper(str_replace('_', ' ', $s->session_status)) }}
-                    </span>
-                  </td>
-                </tr>
-              @empty
-                <tr>
-                  <td colspan="5" class="text-center text-muted py-5">
-                    <i class="bi bi-p-circle fs-2 text-primary opacity-50 d-block mb-2"></i>
-                    <div class="fw-semibold">No active vehicles parked right now</div>
-                    <div class="small mt-1">Vehicles registered through <strong>Scan</strong> will appear here live.</div>
-                  </td>
-                </tr>
-              @endforelse
-              </tbody>
+              <tbody></tbody>
             </table>
           </div>
         </div>
 
-        <!-- Recent Completed Exits Tab -->
+        <!-- Recent Completed Exits Tab (Server-Side DataTable) -->
         <div class="tab-pane fade" id="dash-recent">
           <div class="table-responsive">
-            <table class="table table-hover table-sm align-middle mb-0">
+            <table id="dtDashCompleted" class="table table-hover table-sm align-middle mb-0 w-100">
               <thead class="table-light">
                 <tr>
                   <th>Plate</th>
@@ -403,31 +369,7 @@
                   <th class="text-end">Amount (TZS)</th>
                 </tr>
               </thead>
-              <tbody>
-              @forelse($recentCompleted as $c)
-                <tr>
-                  <td class="text-nowrap">
-                    <div class="d-inline-flex align-items-center gap-1">
-                      <span class="plate-badge">{{ $c->vehicle?->plate_number_raw }}</span>
-                      @if($c->vehicle?->plate_number_raw)
-                        <button type="button" class="btn-copy-plate" data-plate="{{ $c->vehicle->plate_number_raw }}" title="Copy plate number" aria-label="Copy plate {{ $c->vehicle->plate_number_raw }}">
-                          <i class="bi bi-clipboard"></i>
-                        </button>
-                      @endif
-                    </div>
-                  </td>
-                  <td class="small">
-                    <div class="fw-semibold">{{ $c->location?->name }}</div>
-                    <div class="text-muted">{{ $c->category?->name }}</div>
-                  </td>
-                  <td class="small text-nowrap">{{ $c->exit_time?->format('H:i d/m') }}</td>
-                  <td class="text-center fw-semibold">{{ $c->billable_hours ?? 1 }}</td>
-                  <td class="text-end fw-bold text-success text-nowrap">{{ number_format((float)$c->total_amount, 0) }}</td>
-                </tr>
-              @empty
-                <tr><td colspan="5" class="text-center text-muted py-4 small">No completed checkouts yet.</td></tr>
-              @endforelse
-              </tbody>
+              <tbody></tbody>
             </table>
           </div>
         </div>
@@ -439,6 +381,61 @@
 
 @push('scripts')
 <script>
+  $(function () {
+    const dtActive = $('#dtDashActive').DataTable(window.spDataTableDefaults({
+      serverSide: true,
+      ajax: "{{ route('dt.dashboard.active') }}",
+      order: [[3, 'desc']],
+      columns: [
+        { data: 'ticket_number', className: 'small font-monospace text-nowrap' },
+        { data: 'plate', orderable: false, render: (d) => window.spPlateCell(d) },
+        {
+          data: 'location_name',
+          orderable: false,
+          className: 'small',
+          render: (_, __, row) => `<div class="fw-semibold">${window.spEscapeHtml(row.location_name)}</div><div class="text-muted">${window.spEscapeHtml(row.category_name)}</div>`
+        },
+        { data: 'entry_time', className: 'small text-nowrap' },
+        {
+          data: 'session_status',
+          render: (d, _, row) => {
+            const cls = row.payment_status === 'paid' ? 'bg-success-subtle text-success' : 'bg-info-subtle text-dark';
+            return `<span class="badge rounded-pill ${cls}">${window.spEscapeHtml(String(d || '').replace('_', ' ').toUpperCase())}</span>`;
+          }
+        }
+      ],
+    }));
+
+    let dtCompleted = null;
+    $('button[data-bs-target="#dash-recent"]').on('shown.bs.tab', function () {
+      if (!dtCompleted) {
+        dtCompleted = $('#dtDashCompleted').DataTable(window.spDataTableDefaults({
+          serverSide: true,
+          ajax: "{{ route('dt.dashboard.completed') }}",
+          order: [[2, 'desc']],
+          columns: [
+            { data: 'plate', orderable: false, render: (d) => window.spPlateCell(d) },
+            {
+              data: 'location_name',
+              orderable: false,
+              className: 'small',
+              render: (_, __, row) => `<div class="fw-semibold">${window.spEscapeHtml(row.location_name)}</div><div class="text-muted">${window.spEscapeHtml(row.category_name)}</div>`
+            },
+            { data: 'exit_time', className: 'small text-nowrap' },
+            { data: 'billable_hours', className: 'text-center fw-semibold' },
+            {
+              data: 'total_amount',
+              className: 'text-end fw-bold text-success text-nowrap',
+              render: (d) => Number(d || 0).toLocaleString()
+            }
+          ],
+        }));
+      } else {
+        dtCompleted.columns.adjust();
+      }
+    });
+  });
+
   $('#btnDashScanCameras').on('click', function () {
     const $btn = $(this);
     const $icon = $btn.find('i');

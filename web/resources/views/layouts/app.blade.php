@@ -8,6 +8,7 @@
   <link rel="icon" type="image/png" href="{{ asset('images/smartpark-icon.png') }}">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
   <style>
     :root { --sp-sky: #0ea5e9; --sp-sky-dark: #0284c7; --sp-sky-soft: #f0f9ff; }
     body { background-color: #f8fafc; color: #1e293b; font-family: "Segoe UI", system-ui, sans-serif; }
@@ -112,6 +113,15 @@
     .cam-box { position: relative; background: #0f172a; border-radius: 10px; overflow: hidden; aspect-ratio: 16/10; }
     .cam-box video { width: 100%; height: 100%; object-fit: cover; }
     .cam-reticle { position: absolute; width: 68%; height: 50%; top: 25%; left: 16%; border: 3px solid #38bdf8; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(15,23,42,.4); pointer-events: none; }
+    /* SmartPark DataTables Bootstrap 5 Polish */
+    .dt-container .dt-length label,
+    .dt-container .dt-search label { font-size: 0.82rem; color: #475569; font-weight: 500; }
+    .dt-container .dt-search input { border-radius: 8px; border: 1px solid #cbd5e1; padding: 0.3rem 0.65rem; font-size: 0.84rem; }
+    .dt-container .dt-length select { border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.84rem; }
+    .dt-container .dt-info { font-size: 0.8rem; color: #64748b; }
+    .dt-container .pagination { margin-bottom: 0; }
+    .dt-container .page-link { font-size: 0.8rem; padding: 0.3rem 0.6rem; color: #0284c7; }
+    .dt-container .page-item.active .page-link { background-color: #0284c7; border-color: #0284c7; color: #fff; }
   </style>
 </head>
 <body>
@@ -132,7 +142,7 @@
         <li class="nav-item"><a class="nav-link {{ request()->routeIs('gate.*') ? 'active' : '' }}" href="{{ route('gate.scan') }}"><i class="bi bi-upc-scan"></i><span>Scan</span></a></li>
         @endif
         <li class="nav-item"><a class="nav-link {{ request()->routeIs('locations.*') ? 'active' : '' }}" href="{{ route('locations.index') }}"><i class="bi bi-geo-alt"></i><span>Locations</span></a></li>
-        @if(auth()->user()->isSuperAdmin() || auth()->user()->isBusinessOwner())
+        @if(auth()->user()->isSuperAdmin())
         <li class="nav-item"><a class="nav-link {{ request()->routeIs('cameras.*') ? 'active' : '' }}" href="{{ route('cameras.index') }}"><i class="bi bi-camera-video"></i><span>Cameras</span></a></li>
         @endif
         @if(auth()->user()->can('manage rates') || auth()->user()->can('manage vehicle categories'))
@@ -184,6 +194,8 @@
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/2.1.8/js/dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/2.1.8/js/dataTables.bootstrap5.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
   $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') } });
@@ -210,6 +222,42 @@
       text: message,
       confirmButtonColor: '#0284c7',
     });
+  };
+
+  window.spEscapeHtml = function (str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  };
+
+  window.spPlateCell = function (plate) {
+    const raw = String(plate || '').trim();
+    if (!raw || raw === '-') return '<span class="plate-badge">-</span>';
+    const esc = window.spEscapeHtml(raw);
+    return `<div class="d-inline-flex align-items-center gap-1 text-nowrap">`
+      + `<span class="plate-badge">${esc}</span>`
+      + `<button type="button" class="btn-copy-plate" data-plate="${esc}" title="Copy plate number" aria-label="Copy plate ${esc}"><i class="bi bi-clipboard"></i></button>`
+      + `</div>`;
+  };
+
+  window.spDataTableDefaults = function (overrides = {}) {
+    return Object.assign({
+      pageLength: 10,
+      lengthMenu: [[10, 25, 50, 100], [10, 25, 50, 100]],
+      processing: true,
+      autoWidth: false,
+      language: {
+        search: '',
+        searchPlaceholder: 'Search records...',
+        lengthMenu: 'Show _MENU_ rows',
+        processing: '<span class="spinner-border spinner-border-sm text-primary me-1"></span>Loading...',
+        emptyTable: 'No records found.',
+        zeroRecords: 'No matching records found.',
+      },
+    }, overrides);
   };
 
   @if(session('success'))

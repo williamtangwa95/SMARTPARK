@@ -91,7 +91,7 @@
         <h6 class="fw-bold mb-0"><i class="bi bi-bar-chart-fill me-1 text-primary"></i>Category Occupancy &amp; Hourly Rates</h6>
       </div>
       <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table id="dtLocRates" class="table table-hover align-middle mb-0 w-100">
           <thead class="table-light">
             <tr>
               <th>Category</th>
@@ -128,11 +128,11 @@
       </div>
     </div>
 
-    <!-- Active Vehicles Currently Parked Here -->
+    <!-- Active Vehicles Currently Parked Here (Server-Side DataTable) -->
     <div class="sp-card p-3 p-md-4">
-      <h6 class="fw-bold mb-3"><i class="bi bi-car-front me-1 text-primary"></i>Currently Parked Vehicles ({{ $activeSessions->count() }})</h6>
+      <h6 class="fw-bold mb-3"><i class="bi bi-car-front me-1 text-primary"></i>Currently Parked Vehicles ({{ $activeSessionsCount }})</h6>
       <div class="table-responsive">
-        <table class="table table-hover table-sm align-middle mb-0">
+        <table id="dtLocActive" class="table table-hover table-sm align-middle mb-0 w-100">
           <thead class="table-light">
             <tr>
               <th>Ticket</th>
@@ -142,28 +142,7 @@
               <th>Status</th>
             </tr>
           </thead>
-          <tbody>
-            @forelse($activeSessions as $s)
-            <tr>
-              <td class="small font-monospace text-nowrap">{{ $s->ticket_number }}</td>
-              <td class="text-nowrap">
-                <div class="d-inline-flex align-items-center gap-1">
-                  <span class="plate-badge">{{ $s->vehicle?->plate_number_raw ?? '-' }}</span>
-                  @if($s->vehicle?->plate_number_raw)
-                    <button type="button" class="btn-copy-plate" data-plate="{{ $s->vehicle->plate_number_raw }}" title="Copy plate number" aria-label="Copy plate {{ $s->vehicle->plate_number_raw }}">
-                      <i class="bi bi-clipboard"></i>
-                    </button>
-                  @endif
-                </div>
-              </td>
-              <td class="small">{{ $s->category?->name ?? '-' }}</td>
-              <td class="small text-nowrap">{{ $s->entry_time?->format('Y-m-d H:i') }}</td>
-              <td><span class="badge bg-info-subtle text-dark">{{ strtoupper(str_replace('_', ' ', $s->session_status)) }}</span></td>
-            </tr>
-            @empty
-            <tr><td colspan="5" class="text-center text-muted py-3 small">No active vehicles parked at this branch right now.</td></tr>
-            @endforelse
-          </tbody>
+          <tbody></tbody>
         </table>
       </div>
     </div>
@@ -200,3 +179,28 @@
   </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+  $(function () {
+    if ($('#dtLocRates tbody tr').length && !$('#dtLocRates tbody td[colspan]').length) {
+      $('#dtLocRates').DataTable(window.spDataTableDefaults({ pageLength: 10 }));
+    }
+    $('#dtLocActive').DataTable(window.spDataTableDefaults({
+      serverSide: true,
+      ajax: "{{ route('dt.locations.active', $location) }}",
+      order: [[3, 'desc']],
+      columns: [
+        { data: 'ticket_number', className: 'small font-monospace text-nowrap' },
+        { data: 'plate', orderable: false, render: (d) => window.spPlateCell(d) },
+        { data: 'category_name', orderable: false, className: 'small' },
+        { data: 'entry_time', className: 'small text-nowrap' },
+        {
+          data: 'session_status',
+          render: (d) => `<span class="badge bg-info-subtle text-dark">${window.spEscapeHtml(String(d || '').replace('_', ' ').toUpperCase())}</span>`
+        }
+      ],
+    }));
+  });
+</script>
+@endpush

@@ -29,20 +29,15 @@ class DashboardController extends Controller
         $todayStart = now()->startOfDay();
         $monthStart = now()->startOfMonth();
 
-        $activeSessions = ParkingSession::query()
+        $activeSessionsCount = ParkingSession::query()
             ->whereIn('location_id', $safeIds)
             ->whereIn('session_status', [ParkingSession::STATUS_ACTIVE, ParkingSession::STATUS_PENDING_PAYMENT])
-            ->with(['vehicle', 'category', 'location'])
-            ->latest('entry_time')
-            ->get();
+            ->count();
 
-        $recentCompleted = ParkingSession::query()
+        $completedSessionsCount = ParkingSession::query()
             ->whereIn('location_id', $safeIds)
             ->where('session_status', ParkingSession::STATUS_COMPLETED)
-            ->with(['vehicle', 'category', 'location'])
-            ->latest('exit_time')
-            ->limit(10)
-            ->get();
+            ->count();
 
         $todayEntries = ParkingSession::query()
             ->whereIn('location_id', $safeIds)
@@ -100,8 +95,8 @@ class DashboardController extends Controller
         return view('dashboard.index', compact(
             'user',
             'locations',
-            'activeSessions',
-            'recentCompleted',
+            'activeSessionsCount',
+            'completedSessionsCount',
             'todayEntries',
             'todayExits',
             'todayRevenue',

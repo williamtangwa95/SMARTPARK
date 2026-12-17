@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CameraController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DataTableController;
 use App\Http\Controllers\GateController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\ProfileController;
@@ -101,4 +102,15 @@ Route::middleware('auth')->group(function () {
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
     Route::get('/reports/export/pdf', [ReportController::class, 'exportPdf'])->name('reports.export.pdf');
     Route::get('/reports/export/excel', [ReportController::class, 'exportExcel'])->name('reports.export.excel');
+
+    // Server-Side Paginated DataTables Endpoints
+    Route::prefix('datatables')->name('dt.')->group(function () {
+        Route::get('/dashboard/active-sessions', [DataTableController::class, 'dashboardActiveSessions'])->name('dashboard.active');
+        Route::get('/dashboard/completed-sessions', [DataTableController::class, 'dashboardCompletedSessions'])->name('dashboard.completed');
+        Route::get('/reports/sessions', [DataTableController::class, 'reportSessions'])->name('reports.sessions');
+        Route::get('/reports/audits', [DataTableController::class, 'reportAudits'])->name('reports.audits');
+        Route::get('/locations/{location}/active-sessions', [DataTableController::class, 'locationActiveSessions'])->name('locations.active');
+        Route::get('/staff', [DataTableController::class, 'staff'])->name('staff');
+        Route::get('/cameras/logs', [DataTableController::class, 'cameraLogs'])->name('cameras.logs');
+    });
 });

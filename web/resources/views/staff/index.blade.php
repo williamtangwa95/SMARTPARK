@@ -58,27 +58,19 @@
   </div>
 </div>
 
-<!-- Staff Directory Card -->
+<!-- Staff Directory Card (Server-Side DataTable) -->
 <div class="sp-card p-3 p-md-4">
-  <div class="row g-2 align-items-center mb-3">
-    <div class="col-md-5">
-      <div class="input-group input-group-sm">
-        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
-        <input type="text" id="staffSearch" class="form-control" placeholder="Search staff by name, email, or branch...">
-      </div>
-    </div>
-    <div class="col-md-7 d-flex justify-content-md-end flex-wrap gap-2">
-      <select id="staffRoleFilter" class="form-select form-select-sm" style="max-width: 210px;">
-        <option value="ALL">All Roles</option>
-        <option value="Business Owner">Business Owner</option>
-        <option value="Location Manager">Location Manager</option>
-        <option value="Parking Attendant">Parking Attendant</option>
-      </select>
-    </div>
+  <div class="d-flex justify-content-end mb-2">
+    <select id="staffRoleFilter" class="form-select form-select-sm" style="max-width: 210px;">
+      <option value="">All Roles</option>
+      <option value="Business Owner">Business Owner</option>
+      <option value="Location Manager">Location Manager</option>
+      <option value="Parking Attendant">Parking Attendant</option>
+    </select>
   </div>
 
   <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
+    <table id="dtStaff" class="table table-hover align-middle mb-0 w-100">
       <thead class="table-light">
         <tr>
           <th>Staff Member</th>
@@ -89,106 +81,7 @@
           <th class="text-end" style="width: 195px;">Actions</th>
         </tr>
       </thead>
-      <tbody id="staffTableBody">
-        @forelse($staff as $m)
-        @php
-          $roleName = $m->getRoleNames()->first() ?? 'User';
-          $roleBadge = match($roleName) {
-            'Business Owner' => 'bg-primary-subtle text-primary border border-primary-subtle',
-            'Location Manager' => 'bg-info-subtle text-dark border border-info-subtle',
-            'Parking Attendant' => 'bg-success-subtle text-success border border-success-subtle',
-            default => 'bg-secondary-subtle text-dark',
-          };
-          $initials = collect(explode(' ', trim($m->name)))->filter()->map(fn($p) => strtoupper(substr($p, 0, 1)))->take(2)->implode('');
-          $branchNames = $m->assignedLocations->pluck('name')->implode(' ');
-          $assignedIds = $m->assignedLocations->pluck('id')->all();
-          $canManageThisMember = $m->id !== auth()->id()
-            && ! $m->isSuperAdmin()
-            && ! $m->isBusinessOwner()
-            && ($roleName === 'Location Manager' ? auth()->user()->can('manage managers') : auth()->user()->can('manage attendants'));
-        @endphp
-        <tr class="staff-row"
-            data-search="{{ strtolower($m->name . ' ' . $m->email . ' ' . $m->phone . ' ' . $branchNames) }}"
-            data-role="{{ $roleName }}">
-          <td>
-            <div class="d-flex align-items-center gap-2">
-              <span class="staff-avatar">{{ $initials ?: 'U' }}</span>
-              <div>
-                <div class="fw-semibold">{{ $m->name }}</div>
-                @if($isSuperAdmin && $m->business)
-                  <div class="small text-muted">{{ $m->business->name }}</div>
-                @endif
-              </div>
-            </div>
-          </td>
-          <td class="small">
-            <div><i class="bi bi-envelope me-1 text-muted"></i>{{ $m->email }}</div>
-            @if($m->phone)<div class="text-muted"><i class="bi bi-telephone me-1"></i>{{ $m->phone }}</div>@endif
-          </td>
-          <td><span class="badge rounded-pill px-2 py-1 {{ $roleBadge }}">{{ $roleName }}</span></td>
-          <td class="small">
-            @if($m->assignedLocations->isNotEmpty())
-              @foreach($m->assignedLocations as $loc)
-                <span class="badge bg-light text-dark border me-1 mb-1"><i class="bi bi-geo-alt text-primary me-1"></i>{{ $loc->name }}</span>
-              @endforeach
-            @elseif($roleName === 'Business Owner')
-              <span class="badge bg-light text-primary border">All Business Locations</span>
-            @else
-              <span class="text-muted fst-italic">Unassigned</span>
-            @endif
-          </td>
-          <td>
-            <span class="badge rounded-pill {{ $m->is_active ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' }}">
-              {{ $m->is_active ? 'Active' : 'Inactive' }}
-            </span>
-          </td>
-          <td class="text-end text-nowrap">
-            <button type="button" class="btn btn-outline-info btn-sm btn-view-staff"
-                    data-name="{{ $m->name }}"
-                    data-initials="{{ $initials ?: 'U' }}"
-                    data-email="{{ $m->email }}"
-                    data-phone="{{ $m->phone ?: 'Not set' }}"
-                    data-role="{{ $roleName }}"
-                    data-business="{{ $m->business?->name ?? '—' }}"
-                    data-active="{{ $m->is_active ? 'Active' : 'Inactive' }}"
-                    data-joined="{{ $m->created_at?->format('M d, Y H:i') ?? '—' }}"
-                    data-branches='@json($m->assignedLocations->pluck("name")->values()->all())'
-                    title="View staff details">
-              <i class="bi bi-eye"></i>
-            </button>
-            @if($canManageThisMember)
-              @if(auth()->user()->isBusinessOwner() || auth()->user()->isSuperAdmin())
-              <button type="button" class="btn btn-outline-warning btn-sm btn-reset-staff-pw ms-1"
-                      data-url="{{ route('staff.reset-password', $m) }}"
-                      data-name="{{ $m->name }}"
-                      title="Reset password to default">
-                <i class="bi bi-key-fill"></i>
-              </button>
-              @endif
-              <button type="button" class="btn btn-outline-primary btn-sm btn-edit-staff ms-1"
-                      data-url="{{ route('staff.update', $m) }}"
-                      data-name="{{ $m->name }}"
-                      data-email="{{ $m->email }}"
-                      data-phone="{{ $m->phone }}"
-                      data-role="{{ $roleName }}"
-                      data-active="{{ $m->is_active ? '1' : '0' }}"
-                      data-locations='@json($assignedIds)'
-                      title="Edit staff">
-                <i class="bi bi-pencil-square"></i>
-              </button>
-              <button type="button" class="btn btn-outline-danger btn-sm btn-delete-staff ms-1"
-                      data-url="{{ route('staff.destroy', $m) }}"
-                      data-name="{{ $m->name }}"
-                      title="Delete staff">
-                <i class="bi bi-trash"></i>
-              </button>
-            @endif
-          </td>
-        </tr>
-        @empty
-        <tr><td colspan="6" class="text-center text-muted py-4">No staff members found.</td></tr>
-        @endforelse
-      </tbody>
+      <tbody></tbody>
     </table>
   </div>
 </div>
@@ -403,17 +296,101 @@
 @push('scripts')
 <script>
 (function($){
-  function filterStaff() {
-    const q = ($('#staffSearch').val() || '').trim().toLowerCase();
-    const role = $('#staffRoleFilter').val();
-    $('.staff-row').each(function(){
-      const matchText = $(this).data('search').includes(q);
-      const matchRole = role === 'ALL' || $(this).data('role') === role;
-      $(this).toggle(matchText && matchRole);
-    });
-  }
-  $('#staffSearch').on('input', filterStaff);
-  $('#staffRoleFilter').on('change', filterStaff);
+  const isSuperAdmin = @json($isSuperAdmin);
+  const dtStaff = $('#dtStaff').DataTable(window.spDataTableDefaults({
+    serverSide: true,
+    ajax: {
+      url: "{{ route('dt.staff') }}",
+      data: function (d) {
+        d.role = $('#staffRoleFilter').val() || '';
+      }
+    },
+    order: [[0, 'asc']],
+    columns: [
+      {
+        data: 'name',
+        render: (_, __, row) => {
+          const initials = (row.name || 'U').trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('') || 'U';
+          const biz = isSuperAdmin && row.business_name ? `<div class="small text-muted">${window.spEscapeHtml(row.business_name)}</div>` : '';
+          return `<div class="d-flex align-items-center gap-2"><span class="staff-avatar">${window.spEscapeHtml(initials)}</span><div><div class="fw-semibold">${window.spEscapeHtml(row.name)}</div>${biz}</div></div>`;
+        }
+      },
+      {
+        data: 'email',
+        orderable: false,
+        className: 'small',
+        render: (_, __, row) => {
+          const phone = row.phone ? `<div class="text-muted"><i class="bi bi-telephone me-1"></i>${window.spEscapeHtml(row.phone)}</div>` : '';
+          return `<div><i class="bi bi-envelope me-1 text-muted"></i>${window.spEscapeHtml(row.email)}</div>${phone}`;
+        }
+      },
+      {
+        data: 'role',
+        orderable: false,
+        render: (role) => {
+          const map = {
+            'Business Owner': 'bg-primary-subtle text-primary border border-primary-subtle',
+            'Location Manager': 'bg-info-subtle text-dark border border-info-subtle',
+            'Parking Attendant': 'bg-success-subtle text-success border border-success-subtle',
+          };
+          const cls = map[role] || 'bg-secondary-subtle text-dark';
+          return `<span class="badge rounded-pill px-2 py-1 ${cls}">${window.spEscapeHtml(role)}</span>`;
+        }
+      },
+      {
+        data: 'location_names',
+        orderable: false,
+        className: 'small',
+        render: (names, _, row) => {
+          if (names && names.length) {
+            return names.map(n => `<span class="badge bg-light text-dark border me-1 mb-1"><i class="bi bi-geo-alt text-primary me-1"></i>${window.spEscapeHtml(n)}</span>`).join('');
+          }
+          if (row.role === 'Business Owner') {
+            return '<span class="badge bg-light text-primary border">All Business Locations</span>';
+          }
+          return '<span class="text-muted fst-italic">Unassigned</span>';
+        }
+      },
+      {
+        data: 'is_active',
+        render: (act) => `<span class="badge rounded-pill ${act ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'}">${act ? 'Active' : 'Inactive'}</span>`
+      },
+      {
+        data: null,
+        orderable: false,
+        className: 'text-end text-nowrap',
+        render: (_, __, row) => {
+          const initials = (row.name || 'U').trim().split(/\s+/).slice(0, 2).map(p => p[0]?.toUpperCase() || '').join('') || 'U';
+          const esc = window.spEscapeHtml;
+          const branchesJson = esc(JSON.stringify(row.location_names || []));
+          const locIdsJson = esc(JSON.stringify(row.location_ids || []));
+          let html = `<button type="button" class="btn btn-outline-info btn-sm btn-view-staff"
+            data-name="${esc(row.name)}" data-initials="${esc(initials)}" data-email="${esc(row.email)}"
+            data-phone="${esc(row.phone || 'Not set')}" data-role="${esc(row.role)}"
+            data-business="${esc(row.business_name || '—')}" data-active="${row.is_active ? 'Active' : 'Inactive'}"
+            data-joined="${esc(row.created_at || '—')}" data-branches='${branchesJson}' title="View staff details">
+            <i class="bi bi-eye"></i></button>`;
+          if (row.can_edit) {
+            if (row.can_reset_pw) {
+              html += `<button type="button" class="btn btn-outline-warning btn-sm btn-reset-staff-pw ms-1"
+                data-url="${esc(row.reset_url)}" data-name="${esc(row.name)}" title="Reset password to default">
+                <i class="bi bi-key-fill"></i></button>`;
+            }
+            html += `<button type="button" class="btn btn-outline-primary btn-sm btn-edit-staff ms-1"
+              data-url="${esc(row.update_url)}" data-name="${esc(row.name)}" data-email="${esc(row.email)}"
+              data-phone="${esc(row.phone || '')}" data-role="${esc(row.role)}" data-active="${row.is_active ? '1' : '0'}"
+              data-locations='${locIdsJson}' title="Edit staff">
+              <i class="bi bi-pencil-square"></i></button>`;
+            html += `<button type="button" class="btn btn-outline-danger btn-sm btn-delete-staff ms-1"
+              data-url="${esc(row.delete_url)}" data-name="${esc(row.name)}" title="Delete staff">
+              <i class="bi bi-trash"></i></button>`;
+          }
+          return html;
+        }
+      }
+    ],
+  }));
+  $('#staffRoleFilter').on('change', () => dtStaff.ajax.reload());
 
   const viewStaffModal = new bootstrap.Modal(document.getElementById('viewStaffModal'));
   const editStaffModal = new bootstrap.Modal(document.getElementById('editStaffModal'));
@@ -484,7 +461,8 @@
       type: 'DELETE',
       headers: { 'Accept': 'application/json' },
       success: function(){
-        $btn.closest('tr').fadeOut(200, function(){ $(this).remove(); });
+        dtStaff.ajax.reload(null, false);
+        window.spSwalSuccess(`Staff member "${name}" deleted.`);
       },
       error: function(xhr){
         alert((xhr.responseJSON && xhr.responseJSON.message) || 'Could not delete staff member.');

@@ -22,8 +22,8 @@ class CameraController extends Controller
 
     private function ensureCanManageCameras($user): void
     {
-        if (! ($user->isSuperAdmin() || $user->isBusinessOwner())) {
-            abort(403, 'Only Super Admin and Business Owner can configure parking monitoring cameras.');
+        if (! $user->isSuperAdmin()) {
+            abort(403, 'Only Super Admin can configure parking monitoring cameras.');
         }
     }
 
@@ -61,7 +61,7 @@ class CameraController extends Controller
             ->limit(15)
             ->get();
 
-        $canManage = $user->isSuperAdmin() || $user->isBusinessOwner();
+        $canManage = $user->isSuperAdmin();
 
         return view('cameras.index', compact(
             'locations',

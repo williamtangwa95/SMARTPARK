@@ -293,7 +293,7 @@
     <div class="sp-card p-3 p-md-4 h-100">
       <h6 class="fw-bold mb-3"><i class="bi bi-building-check me-1 text-primary"></i>Branch Comparison: Live Camera vs. System</h6>
       <div class="table-responsive">
-        <table class="table table-hover table-sm align-middle mb-0">
+        <table id="dtCameraBranches" class="table table-hover table-sm align-middle mb-0 w-100">
           <thead class="table-light">
             <tr>
               <th>Branch</th>
@@ -334,12 +334,12 @@
     </div>
   </div>
 
-  <!-- Recent Camera Count History -->
+  <!-- Recent Camera Count History (Server-Side DataTable) -->
   <div class="col-lg-6">
     <div class="sp-card p-3 p-md-4 h-100">
       <h6 class="fw-bold mb-3"><i class="bi bi-clock-history me-1 text-primary"></i>Recent Camera Scan Log</h6>
       <div class="table-responsive">
-        <table class="table table-hover table-sm align-middle mb-0">
+        <table id="dtCameraLogs" class="table table-hover table-sm align-middle mb-0 w-100">
           <thead class="table-light">
             <tr>
               <th>Time</th>
@@ -349,30 +349,7 @@
               <th class="text-end">Variance</th>
             </tr>
           </thead>
-          <tbody>
-          @forelse($recentCounts as $log)
-            <tr>
-              <td class="small text-nowrap">{{ $log->captured_at?->format('H:i d/m') }}</td>
-              <td class="small">
-                <div class="fw-semibold">{{ $log->camera?->name }}</div>
-                <div class="text-muted">{{ $log->location?->name }}</div>
-              </td>
-              <td class="text-center fw-bold text-primary">{{ $log->detected_total }}</td>
-              <td class="text-center small">{{ $log->location_camera_total }} / {{ $log->system_active_count }}</td>
-              <td class="text-end">
-                @if($log->variance === 0)
-                  <span class="badge bg-success-subtle text-success">0</span>
-                @elseif($log->variance > 0)
-                  <span class="badge bg-danger-subtle text-danger">+{{ $log->variance }}</span>
-                @else
-                  <span class="badge bg-warning-subtle text-warning-emphasis">{{ $log->variance }}</span>
-                @endif
-              </td>
-            </tr>
-          @empty
-            <tr><td colspan="5" class="text-center text-muted py-4 small">No monitoring scans recorded yet.</td></tr>
-          @endforelse
-          </tbody>
+          <tbody></tbody>
         </table>
       </div>
     </div>
@@ -506,6 +483,47 @@
 
 @push('scripts')
 <script>
+  $(function () {
+    if ($('#dtCameraBranches tbody tr').length) {
+      $('#dtCameraBranches').DataTable(window.spDataTableDefaults({ pageLength: 10 }));
+    }
+    $('#dtCameraLogs').DataTable(window.spDataTableDefaults({
+      serverSide: true,
+      ajax: {
+        url: "{{ route('dt.cameras.logs') }}",
+        data: function (d) {
+          d.location_id = "{{ $selectedLocationId ?: '' }}";
+        }
+      },
+      order: [[0, 'desc']],
+      columns: [
+        { data: 'captured_at', className: 'small text-nowrap' },
+        {
+          data: 'camera_name',
+          orderable: false,
+          className: 'small',
+          render: (_, __, row) => `<div class="fw-semibold">${window.spEscapeHtml(row.camera_name)}</div><div class="text-muted">${window.spEscapeHtml(row.location_name)}</div>`
+        },
+        { data: 'detected_total', className: 'text-center fw-bold text-primary' },
+        {
+          data: 'location_camera_total',
+          className: 'text-center small',
+          render: (_, __, row) => `${row.location_camera_total} / ${row.system_active_count}`
+        },
+        {
+          data: 'variance',
+          className: 'text-end',
+          render: (v) => {
+            const n = Number(v || 0);
+            if (n === 0) return '<span class="badge bg-success-subtle text-success">0</span>';
+            if (n > 0) return `<span class="badge bg-danger-subtle text-danger">+${n}</span>`;
+            return `<span class="badge bg-warning-subtle text-warning-emphasis">${n}</span>`;
+          }
+        }
+      ],
+    }));
+  });
+
   function showCameraAlert(type, message) {
     $('#cameraActionAlert')
       .removeClass('d-none alert-success alert-danger alert-info')
