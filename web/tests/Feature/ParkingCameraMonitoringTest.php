@@ -87,6 +87,7 @@ class ParkingCameraMonitoringTest extends TestCase
             'location_id' => $this->branchA->id,
             'name' => 'North Yard Cam',
             'zone_name' => 'Zone A',
+            'camera_role' => ParkingCamera::ROLE_MONITORING,
             'stream_type' => ParkingCamera::STREAM_RTSP,
             'stream_url' => 'rtsp://admin:pass@192.168.1.50:554/stream1',
             'is_active' => 1,
@@ -96,6 +97,7 @@ class ParkingCameraMonitoringTest extends TestCase
             'location_id' => $this->branchA->id,
             'name' => 'South Yard Cam',
             'zone_name' => 'Zone B',
+            'camera_role' => ParkingCamera::ROLE_MONITORING,
             'stream_type' => ParkingCamera::STREAM_HTTP_SNAPSHOT,
             'stream_url' => 'http://192.168.1.51/snapshot.jpg',
             'is_active' => 1,
@@ -221,5 +223,77 @@ class ParkingCameraMonitoringTest extends TestCase
             ->assertOk()
             ->assertSee('Live on Parking')
             ->assertDontSee('+ Add Camera');
+    }
+
+    public function test_registered_entry_and_exit_gate_cameras_work_on_gate_scanner_with_branch_isolation(): void
+    {
+        Storage::fake('public');
+
+        // Super Admin registers Entry Gate and Exit Gate cameras for Branch A
+        $this->actingAs($this->superAdmin)->post(route('cameras.store'), [
+            'location_id' => $this->branchA->id,
+            'name' => 'Main Entry ANPR',
+            'zone_name' => 'Gate 1',
+            'camera_role' => ParkingCamera::ROLE_ENTRY_GATE,
+            'stream_type' => ParkingCamera::STREAM_RTSP,
+            'stream_url' => 'rtsp://secretuser:secretpass@192.168.1.60:554/stream1',
+            'is_active' => 1,
+        ])->assertRedirect();
+
+        $this->actingAs($this->superAdmin)->post(route('cameras.store'), [
+            'location_id' => $this->branchA->id,
+            'name' => 'Main Exit ANPR',
+            'zone_name' => 'Gate 2',
+            'camera_role' => ParkingCamera::ROLE_EXIT_GATE,
+            'stream_type' => ParkingCamera::STREAM_HTTP_SNAPSHOT,
+            'stream_url' => 'http://192.168.1.61/shot.jpg',
+            'is_active' => 1,
+        ])->assertRedirect();
+
+        $entryCam = ParkingCamera::where('camera_role', ParkingCamera::ROLE_ENTRY_GATE)->firstOrFail();
+
+        // Gate Scanner renders registered camera names WITHOUT leaking RTSP password
+        $this->actingAs($this->attendantA)->get(route('gate.scan'))
+            ->assertOk()
+            ->assertSee('Main Entry ANPR')
+            ->assertSee('Main Exit ANPR')
+            ->assertDontSee('secretpass');
+
+        // Attendant scans via registered camera_id (server resolves RTSP URL securely)
+        Http::fake([
+            '*/api/gates/entry/recognize-stream' => Http::response([
+                'event_id' => 'evt-reg-1',
+                'detected' => true,
+                'raw_ocr_text' => 'T 103 ABE',
+                'normalized_plate' => 'T103ABE',
+                'confidence' => 96.2,
+                'needs_manual_verification' => false,
+                'snapshot_base64' => base64_encode('fake-jpg'),
+            ], 200),
+        ]);
+
+        $this->actingAs($this->attendantA)->postJson(route('gate.anpr.stream'), [
+            'location_id' => $this->branchA->id,
+            'gate_type' => 'entry',
+            'camera_id' => $entryCam->id,
+        ])->assertOk()
+            ->assertJsonPath('scan.normalized_plate', 'T103ABE');
+
+        // Branch B camera cannot be used by Branch A attendant
+        $camB = ParkingCamera::create([
+            'business_id' => $this->business->id,
+            'location_id' => $this->branchB->id,
+            'name' => 'Branch B Entry Cam',
+            'camera_role' => ParkingCamera::ROLE_ENTRY_GATE,
+            'stream_type' => ParkingCamera::STREAM_RTSP,
+            'stream_url' => 'rtsp://192.168.2.10/stream1',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->attendantA)->postJson(route('gate.anpr.stream'), [
+            'location_id' => $this->branchA->id,
+            'gate_type' => 'entry',
+            'camera_id' => $camB->id,
+        ])->assertForbidden();
     }
 }

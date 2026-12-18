@@ -35,6 +35,13 @@ class ReportService
             ->whereIn('location_id', $allowedLocationIds ?: [-1])
             ->whereBetween('entry_time', [$from, $to]);
 
+        if (! empty($filters['status'])) {
+            $sessionsQuery->where('session_status', (string) $filters['status']);
+        }
+        if (! empty($filters['vehicle_category_id'])) {
+            $sessionsQuery->where('vehicle_category_id', (int) $filters['vehicle_category_id']);
+        }
+
         $totalRevenue = (float) (clone $paymentsQuery)->sum('amount');
         $cashRevenue = (float) (clone $paymentsQuery)->where('method', Payment::METHOD_CASH)->sum('amount');
         $mobileMoneyRevenue = (float) (clone $paymentsQuery)->where('method', Payment::METHOD_MOBILE_MONEY)->sum('amount');

@@ -12,6 +12,8 @@ class ParkingCamera extends Model
     use HasFactory;
 
     public const ROLE_MONITORING = 'monitoring';
+    public const ROLE_ENTRY_GATE = 'entry_gate';
+    public const ROLE_EXIT_GATE = 'exit_gate';
 
     public const STREAM_RTSP = 'rtsp';
     public const STREAM_HTTP_SNAPSHOT = 'http_snapshot';
@@ -70,6 +72,15 @@ class ParkingCamera extends Model
     public function counts(): HasMany
     {
         return $this->hasMany(CameraVehicleCount::class, 'parking_camera_id');
+    }
+
+    public function roleLabel(): string
+    {
+        return match ($this->camera_role) {
+            self::ROLE_ENTRY_GATE => 'Entry Gate ANPR',
+            self::ROLE_EXIT_GATE => 'Exit Gate ANPR',
+            default => 'Parking Monitoring',
+        };
     }
 
     public function streamTypeLabel(): string

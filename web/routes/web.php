@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\CameraController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\DashboardController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReceiptController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\StaffController;
+use App\Http\Controllers\SystemSettingsController;
 use App\Http\Controllers\WebhookController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +45,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::patch('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+
+    // Business Profile & Details (Business Owner & Super Admin)
+    Route::get('/business', [BusinessController::class, 'edit'])->name('business.edit');
+    Route::patch('/business/{business}', [BusinessController::class, 'update'])->name('business.update');
+
+    // System UI Settings (Super Admin Only)
+    Route::post('/settings/navigation-layout', [SystemSettingsController::class, 'updateNavigationLayout'])->name('settings.navigation-layout');
 
     // Locations
     Route::get('/locations', [LocationController::class, 'index'])->name('locations.index');

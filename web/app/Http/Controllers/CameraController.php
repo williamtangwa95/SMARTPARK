@@ -46,9 +46,9 @@ class CameraController extends Controller
 
         $cameras = ParkingCamera::query()
             ->whereIn('location_id', $filterIds ?: [-1])
-            ->where('camera_role', ParkingCamera::ROLE_MONITORING)
             ->with('location')
             ->orderBy('location_id')
+            ->orderByRaw("CASE camera_role WHEN 'entry_gate' THEN 1 WHEN 'exit_gate' THEN 2 ELSE 3 END")
             ->orderBy('name')
             ->get();
 
@@ -82,6 +82,11 @@ class CameraController extends Controller
             'location_id' => ['required', 'integer', 'exists:parking_locations,id'],
             'name' => ['required', 'string', 'max:120'],
             'zone_name' => ['nullable', 'string', 'max:120'],
+            'camera_role' => ['required', Rule::in([
+                ParkingCamera::ROLE_MONITORING,
+                ParkingCamera::ROLE_ENTRY_GATE,
+                ParkingCamera::ROLE_EXIT_GATE,
+            ])],
             'stream_type' => ['required', Rule::in([
                 ParkingCamera::STREAM_RTSP,
                 ParkingCamera::STREAM_HTTP_SNAPSHOT,
@@ -105,7 +110,7 @@ class CameraController extends Controller
             'location_id' => $location->id,
             'name' => trim($data['name']),
             'zone_name' => isset($data['zone_name']) ? trim((string) $data['zone_name']) ?: null : null,
-            'camera_role' => ParkingCamera::ROLE_MONITORING,
+            'camera_role' => $data['camera_role'],
             'stream_type' => $data['stream_type'],
             'stream_url' => isset($data['stream_url']) ? trim((string) $data['stream_url']) ?: null : null,
             'confidence_threshold' => $data['confidence_threshold'] ?? 0.30,
@@ -120,6 +125,7 @@ class CameraController extends Controller
             newValues: [
                 'name' => $camera->name,
                 'zone_name' => $camera->zone_name,
+                'camera_role' => $camera->camera_role,
                 'stream_type' => $camera->stream_type,
                 'is_active' => $camera->is_active,
             ],
@@ -127,7 +133,7 @@ class CameraController extends Controller
             locationId: $location->id,
         );
 
-        return back()->with('success', "Monitoring camera \"{$camera->name}\" registered for {$location->name}.");
+        return back()->with('success', "{$camera->roleLabel()} camera \"{$camera->name}\" registered for {$location->name}.");
     }
 
     public function update(Request $request, ParkingCamera $camera): RedirectResponse
@@ -140,6 +146,11 @@ class CameraController extends Controller
             'location_id' => ['required', 'integer', 'exists:parking_locations,id'],
             'name' => ['required', 'string', 'max:120'],
             'zone_name' => ['nullable', 'string', 'max:120'],
+            'camera_role' => ['required', Rule::in([
+                ParkingCamera::ROLE_MONITORING,
+                ParkingCamera::ROLE_ENTRY_GATE,
+                ParkingCamera::ROLE_EXIT_GATE,
+            ])],
             'stream_type' => ['required', Rule::in([
                 ParkingCamera::STREAM_RTSP,
                 ParkingCamera::STREAM_HTTP_SNAPSHOT,
@@ -158,13 +169,14 @@ class CameraController extends Controller
             return back()->withErrors(['stream_url' => 'Stream URL is required for RTSP, HTTP Snapshot, or MJPEG cameras.'])->withInput();
         }
 
-        $old = $camera->only(['location_id', 'name', 'zone_name', 'stream_type', 'is_active']);
+        $old = $camera->only(['location_id', 'name', 'zone_name', 'camera_role', 'stream_type', 'is_active']);
 
         $camera->update([
             'business_id' => $location->business_id,
             'location_id' => $location->id,
             'name' => trim($data['name']),
             'zone_name' => isset($data['zone_name']) ? trim((string) $data['zone_name']) ?: null : null,
+            'camera_role' => $data['camera_role'],
             'stream_type' => $data['stream_type'],
             'stream_url' => isset($data['stream_url']) ? trim((string) $data['stream_url']) ?: null : null,
             'confidence_threshold' => $data['confidence_threshold'] ?? $camera->confidence_threshold,
@@ -176,12 +188,12 @@ class CameraController extends Controller
             actor: $user,
             auditable: $camera,
             oldValues: $old,
-            newValues: $camera->only(['location_id', 'name', 'zone_name', 'stream_type', 'is_active']),
+            newValues: $camera->only(['location_id', 'name', 'zone_name', 'camera_role', 'stream_type', 'is_active']),
             businessId: $location->business_id,
             locationId: $location->id,
         );
 
-        return back()->with('success', "Monitoring camera \"{$camera->name}\" updated.");
+        return back()->with('success', "Camera \"{$camera->name}\" updated.");
     }
 
     public function destroy(Request $request, ParkingCamera $camera): RedirectResponse

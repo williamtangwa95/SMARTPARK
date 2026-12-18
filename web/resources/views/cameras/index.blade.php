@@ -61,9 +61,9 @@
 <div class="sp-page-hero">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
     <div>
-      <h5 class="fw-bold mb-0"><i class="bi bi-camera-video me-2"></i>Parking Monitoring Cameras</h5>
+      <h5 class="fw-bold mb-0"><i class="bi bi-camera-video me-2"></i>SmartPark Cameras</h5>
       <div class="small text-white-50 mt-1">
-        Register multiple overhead cameras per branch and compare live physical vehicle counts against system Active Parked Vehicles.
+        Register Entry Gate, Exit Gate, and Parking Monitoring cameras per branch.
       </div>
     </div>
     <div class="d-flex flex-wrap align-items-center gap-2">
@@ -153,10 +153,10 @@
 <!-- Live Scan Status Banner -->
 <div id="cameraActionAlert" class="alert d-none mb-3"></div>
 
-<!-- Registered Monitoring Cameras Grid -->
+<!-- Registered Cameras Grid -->
 <div class="d-flex justify-content-between align-items-center mb-3">
-  <h6 class="fw-bold mb-0"><i class="bi bi-grid-1x2 me-1 text-primary"></i>Registered Monitoring Cameras ({{ $cameras->count() }})</h6>
-  <span class="small text-muted">Multiple cameras per branch are summed automatically into the branch total.</span>
+  <h6 class="fw-bold mb-0"><i class="bi bi-grid-1x2 me-1 text-primary"></i>Registered Cameras ({{ $cameras->count() }})</h6>
+  <span class="small text-muted">Entry/Exit cameras appear automatically as the default on Gate Scanner; Monitoring cameras count live vehicles.</span>
 </div>
 
 @if($cameras->isEmpty())
@@ -179,6 +179,12 @@
           'offline' => 'bg-danger-subtle text-danger border border-danger-subtle',
           default => 'bg-secondary-subtle text-secondary',
         };
+        $roleBadgeClass = match($cam->camera_role) {
+          'entry_gate' => 'bg-info-subtle text-dark border border-info-subtle',
+          'exit_gate' => 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+          default => 'bg-primary-subtle text-primary border border-primary-subtle',
+        };
+        $isMonitoring = $cam->camera_role === 'monitoring';
         $bd = $cam->last_breakdown_json ?? [];
       @endphp
       <div class="col-12 col-md-6 col-xl-4">
@@ -187,7 +193,10 @@
             <!-- Header -->
             <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
               <div>
-                <div class="fw-bold text-dark">{{ $cam->name }}</div>
+                <div class="fw-bold text-dark d-flex align-items-center flex-wrap gap-1">
+                  <span>{{ $cam->name }}</span>
+                  <span class="badge rounded-pill {{ $roleBadgeClass }}" style="font-size:.66rem;">{{ strtoupper($cam->roleLabel()) }}</span>
+                </div>
                 <div class="small text-muted">
                   <i class="bi bi-geo-alt text-primary"></i> {{ $cam->location?->name }}
                   @if($cam->zone_name)
@@ -198,40 +207,49 @@
               <div class="d-flex align-items-center gap-1">
                 @if(!$cam->is_active)
                   <span class="badge bg-light text-muted border">DISABLED</span>
-                @else
+                @elseif($isMonitoring)
                   <span class="badge rounded-pill {{ $statusClass }}">{{ strtoupper(str_replace('_', ' ', $cam->last_status)) }}</span>
+                @else
+                  <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">READY</span>
                 @endif
               </div>
             </div>
 
-            <!-- Annotated Snapshot Preview -->
-            <div class="cam-preview-wrap mb-2">
-              @if($cam->last_snapshot_path)
-                <img id="camImg-{{ $cam->id }}" src="{{ Storage::disk(config('smartpark.uploads.disk', 'public'))->url($cam->last_snapshot_path) }}" alt="{{ $cam->name }}">
-              @else
-                <img id="camImg-{{ $cam->id }}" src="" alt="{{ $cam->name }}" class="d-none">
-                <div id="camPlaceholder-{{ $cam->id }}" class="text-center text-white-50 p-3">
-                  <i class="bi bi-camera-video fs-2 d-block mb-1"></i>
-                  <div class="small">No snapshot captured yet</div>
-                </div>
-              @endif
-              <span id="camCountBadge-{{ $cam->id }}" class="cam-count-pill">
-                <i class="bi bi-car-front me-1"></i>{{ $cam->last_vehicle_count !== null ? $cam->last_vehicle_count : '—' }} live
-              </span>
-            </div>
+            @if($isMonitoring)
+              <!-- Annotated Snapshot Preview -->
+              <div class="cam-preview-wrap mb-2">
+                @if($cam->last_snapshot_path)
+                  <img id="camImg-{{ $cam->id }}" src="{{ Storage::disk(config('smartpark.uploads.disk', 'public'))->url($cam->last_snapshot_path) }}" alt="{{ $cam->name }}">
+                @else
+                  <img id="camImg-{{ $cam->id }}" src="" alt="{{ $cam->name }}" class="d-none">
+                  <div id="camPlaceholder-{{ $cam->id }}" class="text-center text-white-50 p-3">
+                    <i class="bi bi-camera-video fs-2 d-block mb-1"></i>
+                    <div class="small">No snapshot captured yet</div>
+                  </div>
+                @endif
+                <span id="camCountBadge-{{ $cam->id }}" class="cam-count-pill">
+                  <i class="bi bi-car-front me-1"></i>{{ $cam->last_vehicle_count !== null ? $cam->last_vehicle_count : '—' }} live
+                </span>
+              </div>
 
-            <!-- Vehicle Type Breakdown -->
-            <div class="d-flex flex-wrap gap-1 mb-2" id="camBreakdown-{{ $cam->id }}">
-              <span class="badge bg-light text-dark border">Cars: <strong>{{ $bd['car'] ?? 0 }}</strong></span>
-              <span class="badge bg-light text-dark border">Motorcycles: <strong>{{ $bd['motorcycle'] ?? 0 }}</strong></span>
-              <span class="badge bg-light text-dark border">Buses: <strong>{{ $bd['bus'] ?? 0 }}</strong></span>
-              <span class="badge bg-light text-dark border">Trucks: <strong>{{ $bd['truck'] ?? 0 }}</strong></span>
-            </div>
+              <!-- Vehicle Type Breakdown -->
+              <div class="d-flex flex-wrap gap-1 mb-2" id="camBreakdown-{{ $cam->id }}">
+                <span class="badge bg-light text-dark border">Cars: <strong>{{ $bd['car'] ?? 0 }}</strong></span>
+                <span class="badge bg-light text-dark border">Motorcycles: <strong>{{ $bd['motorcycle'] ?? 0 }}</strong></span>
+                <span class="badge bg-light text-dark border">Buses: <strong>{{ $bd['bus'] ?? 0 }}</strong></span>
+                <span class="badge bg-light text-dark border">Trucks: <strong>{{ $bd['truck'] ?? 0 }}</strong></span>
+              </div>
+            @else
+              <div class="border rounded-3 bg-light p-3 mb-2 small text-muted">
+                <i class="bi bi-upc-scan text-primary me-1"></i>
+                Active default ANPR camera for <strong>{{ $cam->camera_role === 'entry_gate' ? 'Entry Gate' : 'Exit Gate' }}</strong> on <a href="{{ route('gate.scan') }}" class="text-decoration-none fw-semibold">Gate Scanner</a>.
+              </div>
+            @endif
 
             <!-- Meta Info -->
             <div class="small text-muted mb-2">
               <div><i class="bi bi-broadcast me-1"></i>{{ $cam->streamTypeLabel() }}
-                @if($cam->last_checked_at)
+                @if($isMonitoring && $cam->last_checked_at)
                   &bull; Checked {{ $cam->last_checked_at->diffForHumans() }}
                 @endif
               </div>
@@ -244,15 +262,21 @@
           <!-- Action Buttons -->
           <div class="pt-2 border-top d-flex flex-wrap gap-1 justify-content-between align-items-center">
             <div class="d-flex flex-wrap gap-1">
-              @if($cam->stream_url)
-                <button type="button" class="btn btn-sm btn-sky btn-scan-camera" data-camera-id="{{ $cam->id }}" data-scan-url="{{ route('cameras.scan', $cam) }}">
-                  <i class="bi bi-play-fill"></i> Scan Stream
-                </button>
+              @if($isMonitoring)
+                @if($cam->stream_url)
+                  <button type="button" class="btn btn-sm btn-sky btn-scan-camera" data-camera-id="{{ $cam->id }}" data-scan-url="{{ route('cameras.scan', $cam) }}">
+                    <i class="bi bi-play-fill"></i> Scan Stream
+                  </button>
+                @endif
+                <label class="btn btn-sm btn-outline-primary mb-0" title="Upload a parking lot photo to test real YOLOv8 vehicle counting on this camera">
+                  <i class="bi bi-upload"></i> Test Photo
+                  <input type="file" accept=".jpg,.jpeg,.png,.bmp" class="d-none input-test-photo" data-camera-id="{{ $cam->id }}" data-scan-url="{{ route('cameras.scan', $cam) }}">
+                </label>
+              @else
+                <a href="{{ route('gate.scan', ['mode' => $cam->camera_role === 'exit_gate' ? 'exit' : 'entry']) }}" class="btn btn-sm btn-outline-primary">
+                  <i class="bi bi-upc-scan me-1"></i>Open Gate Scanner
+                </a>
               @endif
-              <label class="btn btn-sm btn-outline-primary mb-0" title="Upload a parking lot photo to test real YOLOv8 vehicle counting on this camera">
-                <i class="bi bi-upload"></i> Test Photo
-                <input type="file" accept=".jpg,.jpeg,.png,.bmp" class="d-none input-test-photo" data-camera-id="{{ $cam->id }}" data-scan-url="{{ route('cameras.scan', $cam) }}">
-              </label>
             </div>
             @if($canManage)
               <div class="d-flex gap-1">
@@ -264,6 +288,7 @@
                   data-location-id="{{ $cam->location_id }}"
                   data-name="{{ $cam->name }}"
                   data-zone-name="{{ $cam->zone_name }}"
+                  data-camera-role="{{ $cam->camera_role }}"
                   data-stream-type="{{ $cam->stream_type }}"
                   data-stream-url="{{ $cam->stream_url }}"
                   data-confidence="{{ $cam->confidence_threshold }}"
@@ -296,6 +321,7 @@
         <table id="dtCameraBranches" class="table table-hover table-sm align-middle mb-0 w-100">
           <thead class="table-light">
             <tr>
+              <th style="width:42px;">#</th>
               <th>Branch</th>
               <th class="text-center">Cameras</th>
               <th class="text-center">Live Camera</th>
@@ -308,6 +334,7 @@
             @php $row = $reconciliation['by_location'][$loc->id] ?? null; @endphp
             @if($row)
               <tr>
+                <td class="small text-muted">{{ $loop->iteration }}</td>
                 <td class="fw-semibold">{{ $loc->name }}</td>
                 <td class="text-center">{{ $row['active_cameras'] }}</td>
                 <td class="text-center fw-bold text-primary">{{ $row['camera_actual'] !== null ? $row['camera_actual'] : '—' }}</td>
@@ -342,6 +369,7 @@
         <table id="dtCameraLogs" class="table table-hover table-sm align-middle mb-0 w-100">
           <thead class="table-light">
             <tr>
+              <th style="width:42px;">#</th>
               <th>Time</th>
               <th>Camera</th>
               <th class="text-center">Cam Count</th>
@@ -363,17 +391,27 @@
     <form method="POST" action="{{ route('cameras.store') }}" class="modal-content border-0 shadow">
       @csrf
       <div class="modal-header border-bottom">
-        <h6 class="modal-title fw-bold"><i class="bi bi-camera-video me-1 text-primary"></i>Register Parking Monitoring Camera</h6>
+        <h6 class="modal-title fw-bold"><i class="bi bi-camera-video me-1 text-primary"></i>Register Camera</h6>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
-        <div class="mb-3">
-          <label class="form-label small fw-semibold">Parking Branch *</label>
-          <select name="location_id" class="form-select" required>
-            @foreach($locations as $loc)
-              <option value="{{ $loc->id }}" @selected($selectedLocationId === $loc->id)>{{ $loc->name }}</option>
-            @endforeach
-          </select>
+        <div class="row g-2 mb-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Parking Branch *</label>
+            <select name="location_id" class="form-select" required>
+              @foreach($locations as $loc)
+                <option value="{{ $loc->id }}" @selected($selectedLocationId === $loc->id)>{{ $loc->name }}</option>
+              @endforeach
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Camera Purpose *</label>
+            <select name="camera_role" class="form-select" required>
+              <option value="entry_gate">Entry Gate Camera (ANPR)</option>
+              <option value="exit_gate">Exit Gate Camera (ANPR)</option>
+              <option value="monitoring" selected>Parking Monitoring (Counting)</option>
+            </select>
+          </div>
         </div>
         <div class="row g-2 mb-3">
           <div class="col-md-7">
@@ -425,17 +463,27 @@
       @csrf
       @method('PATCH')
       <div class="modal-header border-bottom">
-        <h6 class="modal-title fw-bold"><i class="bi bi-pencil-square me-1 text-primary"></i>Edit Monitoring Camera</h6>
+        <h6 class="modal-title fw-bold"><i class="bi bi-pencil-square me-1 text-primary"></i>Edit Camera</h6>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
-        <div class="mb-3">
-          <label class="form-label small fw-semibold">Parking Branch *</label>
-          <select name="location_id" id="editCamLocation" class="form-select" required>
-            @foreach($locations as $loc)
-              <option value="{{ $loc->id }}">{{ $loc->name }}</option>
-            @endforeach
-          </select>
+        <div class="row g-2 mb-3">
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Parking Branch *</label>
+            <select name="location_id" id="editCamLocation" class="form-select" required>
+              @foreach($locations as $loc)
+                <option value="{{ $loc->id }}">{{ $loc->name }}</option>
+              @endforeach
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label small fw-semibold">Camera Purpose *</label>
+            <select name="camera_role" id="editCamRole" class="form-select" required>
+              <option value="entry_gate">Entry Gate Camera (ANPR)</option>
+              <option value="exit_gate">Exit Gate Camera (ANPR)</option>
+              <option value="monitoring">Parking Monitoring (Counting)</option>
+            </select>
+          </div>
         </div>
         <div class="row g-2 mb-3">
           <div class="col-md-7">
@@ -495,8 +543,9 @@
           d.location_id = "{{ $selectedLocationId ?: '' }}";
         }
       },
-      order: [[0, 'desc']],
+      order: [[1, 'desc']],
       columns: [
+        window.spSnColumn(),
         { data: 'captured_at', className: 'small text-nowrap' },
         {
           data: 'camera_name',
@@ -538,6 +587,7 @@
     $('#editCamLocation').val($b.data('location-id'));
     $('#editCamName').val($b.data('name'));
     $('#editCamZone').val($b.data('zone-name') || '');
+    $('#editCamRole').val($b.data('camera-role') || 'monitoring');
     $('#editCamStreamType').val($b.data('stream-type'));
     $('#editCamStreamUrl').val($b.data('stream-url') || '');
     $('#editCamConfidence').val($b.data('confidence') || 0.30);

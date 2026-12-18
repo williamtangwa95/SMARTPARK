@@ -94,6 +94,7 @@
         <table id="dtLocRates" class="table table-hover align-middle mb-0 w-100">
           <thead class="table-light">
             <tr>
+              <th style="width:42px;">#</th>
               <th>Category</th>
               <th class="text-end">Rate / Hr</th>
               <th class="text-center">Occupied</th>
@@ -106,6 +107,7 @@
             @forelse($occupancy as $o)
             @php $rate = $ratesByCategory->get($o['vehicle_category_id']); @endphp
             <tr>
+              <td class="small text-muted">{{ $loop->iteration }}</td>
               <td class="fw-semibold">{{ $o['category_name'] }}</td>
               <td class="text-end small text-nowrap">{{ $rate ? number_format((float)$rate->hourly_rate, 0).' TZS' : '—' }}</td>
               <td class="text-center fw-semibold">{{ $o['occupied_spaces'] }}</td>
@@ -135,6 +137,7 @@
         <table id="dtLocActive" class="table table-hover table-sm align-middle mb-0 w-100">
           <thead class="table-light">
             <tr>
+              <th style="width:42px;">#</th>
               <th>Ticket</th>
               <th>Plate</th>
               <th>Category</th>
@@ -189,8 +192,9 @@
     $('#dtLocActive').DataTable(window.spDataTableDefaults({
       serverSide: true,
       ajax: "{{ route('dt.locations.active', $location) }}",
-      order: [[3, 'desc']],
+      order: [[4, 'desc']],
       columns: [
+        window.spSnColumn(),
         { data: 'ticket_number', className: 'small font-monospace text-nowrap' },
         { data: 'plate', orderable: false, render: (d) => window.spPlateCell(d) },
         { data: 'category_name', orderable: false, className: 'small' },

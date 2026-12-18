@@ -129,13 +129,19 @@
   <div class="tab-content">
     <!-- TAB 1: PARKING SESSIONS -->
     <div class="tab-pane fade show active" id="rep-sessions" role="tabpanel">
-      <div class="d-flex justify-content-end mb-2">
+      <div class="d-flex flex-wrap justify-content-end gap-2 mb-2">
+        <select id="sessionCategoryFilter" class="form-select form-select-sm" style="max-width: 210px;">
+          <option value="">All Vehicle Categories</option>
+          @foreach($accessibleCategories as $cat)
+            <option value="{{ $cat->id }}" @selected((int)($filters['vehicle_category_id'] ?? 0) === $cat->id)>{{ $cat->name }}</option>
+          @endforeach
+        </select>
         <select id="sessionStatusFilter" class="form-select form-select-sm" style="max-width: 200px;">
           <option value="">All Statuses</option>
-          <option value="active">Active</option>
-          <option value="pending_payment">Pending Payment</option>
-          <option value="completed">Completed</option>
-          <option value="cancelled">Cancelled</option>
+          <option value="active" @selected(($filters['status'] ?? '') === 'active')>Active</option>
+          <option value="pending_payment" @selected(($filters['status'] ?? '') === 'pending_payment')>Pending Payment</option>
+          <option value="completed" @selected(($filters['status'] ?? '') === 'completed')>Completed</option>
+          <option value="cancelled" @selected(($filters['status'] ?? '') === 'cancelled')>Cancelled</option>
         </select>
       </div>
 
@@ -143,6 +149,7 @@
         <table id="dtReportSessions" class="table table-hover align-middle mb-0 w-100">
           <thead class="table-light">
             <tr>
+              <th style="width:42px;">#</th>
               <th>Ticket</th>
               <th>Plate</th>
               <th>Branch &amp; Category</th>
@@ -207,6 +214,7 @@
         <table id="dtReportAudits" class="table table-hover table-sm align-middle mb-0 small w-100">
           <thead class="table-light">
             <tr>
+              <th style="width:42px;">#</th>
               <th>Timestamp</th>
               <th>Action</th>
               <th>Performed By</th>
@@ -243,10 +251,12 @@
         d.to = @json($filters['to'] ?? '');
         d.location_id = @json($filters['location_id'] ?? '');
         d.status = $('#sessionStatusFilter').val() || '';
+        d.vehicle_category_id = $('#sessionCategoryFilter').val() || '';
       }
     },
-    order: [[3, 'desc']],
+    order: [[4, 'desc']],
     columns: [
+      window.spSnColumn(),
       { data: 'ticket_number', className: 'small font-monospace text-nowrap' },
       { data: 'plate', orderable: false, render: (d) => window.spPlateCell(d) },
       {
@@ -274,7 +284,22 @@
     ],
   }));
 
-  $('#sessionStatusFilter').on('change', () => dtSessions.ajax.reload());
+  function syncExportLinks() {
+    const status = $('#sessionStatusFilter').val() || '';
+    const catId = $('#sessionCategoryFilter').val() || '';
+    $('a[href*="/reports/export/"]').each(function () {
+      const url = new URL(this.href, window.location.origin);
+      if (status) url.searchParams.set('status', status); else url.searchParams.delete('status');
+      if (catId) url.searchParams.set('vehicle_category_id', catId); else url.searchParams.delete('vehicle_category_id');
+      this.href = url.toString();
+    });
+  }
+
+  $('#sessionStatusFilter, #sessionCategoryFilter').on('change', function () {
+    syncExportLinks();
+    dtSessions.ajax.reload();
+  });
+  syncExportLinks();
 
   let dtAudits = null;
   function initAuditsTable() {
@@ -289,8 +314,9 @@
           d.location_id = @json($filters['location_id'] ?? '');
         }
       },
-      order: [[0, 'desc']],
+      order: [[1, 'desc']],
       columns: [
+        window.spSnColumn(),
         { data: 'created_at', className: 'text-nowrap text-muted' },
         { data: 'action', render: (d) => `<span class="badge bg-light text-dark border font-monospace">${window.spEscapeHtml(d)}</span>` },
         { data: 'user_name', orderable: false, className: 'fw-semibold' },

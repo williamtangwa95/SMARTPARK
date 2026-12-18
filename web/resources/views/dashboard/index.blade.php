@@ -344,6 +344,7 @@
             <table id="dtDashActive" class="table table-hover table-sm align-middle mb-0 w-100">
               <thead class="table-light">
                 <tr>
+                  <th style="width:42px;">#</th>
                   <th>Ticket</th>
                   <th>Plate</th>
                   <th>Branch &amp; Category</th>
@@ -362,6 +363,7 @@
             <table id="dtDashCompleted" class="table table-hover table-sm align-middle mb-0 w-100">
               <thead class="table-light">
                 <tr>
+                  <th style="width:42px;">#</th>
                   <th>Plate</th>
                   <th>Branch</th>
                   <th>Exit Time</th>
@@ -385,8 +387,9 @@
     const dtActive = $('#dtDashActive').DataTable(window.spDataTableDefaults({
       serverSide: true,
       ajax: "{{ route('dt.dashboard.active') }}",
-      order: [[3, 'desc']],
+      order: [[4, 'desc']],
       columns: [
+        window.spSnColumn(),
         { data: 'ticket_number', className: 'small font-monospace text-nowrap' },
         { data: 'plate', orderable: false, render: (d) => window.spPlateCell(d) },
         {
@@ -412,8 +415,9 @@
         dtCompleted = $('#dtDashCompleted').DataTable(window.spDataTableDefaults({
           serverSide: true,
           ajax: "{{ route('dt.dashboard.completed') }}",
-          order: [[2, 'desc']],
+          order: [[3, 'desc']],
           columns: [
+            window.spSnColumn(),
             { data: 'plate', orderable: false, render: (d) => window.spPlateCell(d) },
             {
               data: 'location_name',

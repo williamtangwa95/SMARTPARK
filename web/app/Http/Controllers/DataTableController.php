@@ -58,9 +58,9 @@ class DataTableController extends Controller
         $recordsFiltered = (clone $baseQuery)->count();
 
         $sortMap = [
-            0 => 'ticket_number',
-            3 => 'entry_time',
-            4 => 'session_status',
+            1 => 'ticket_number',
+            4 => 'entry_time',
+            5 => 'session_status',
         ];
         $sortCol = $sortMap[$orderColIdx] ?? 'entry_time';
 
@@ -117,9 +117,9 @@ class DataTableController extends Controller
         $recordsFiltered = (clone $baseQuery)->count();
 
         $sortMap = [
-            2 => 'exit_time',
-            3 => 'billable_hours',
-            4 => 'total_amount',
+            3 => 'exit_time',
+            4 => 'billable_hours',
+            5 => 'total_amount',
         ];
         $sortCol = $sortMap[$orderColIdx] ?? 'exit_time';
 
@@ -182,6 +182,11 @@ class DataTableController extends Controller
             $baseQuery->where('session_status', $statusFilter);
         }
 
+        $categoryFilter = $request->integer('vehicle_category_id');
+        if ($categoryFilter > 0) {
+            $baseQuery->where('vehicle_category_id', $categoryFilter);
+        }
+
         if ($search !== '') {
             $like = "%{$search}%";
             $baseQuery->where(function ($q) use ($like) {
@@ -197,12 +202,12 @@ class DataTableController extends Controller
         $recordsFiltered = (clone $baseQuery)->count();
 
         $sortMap = [
-            0 => 'ticket_number',
-            3 => 'entry_time',
-            4 => 'exit_time',
-            5 => 'billable_hours',
-            6 => 'total_amount',
-            7 => 'session_status',
+            1 => 'ticket_number',
+            4 => 'entry_time',
+            5 => 'exit_time',
+            6 => 'billable_hours',
+            7 => 'total_amount',
+            8 => 'session_status',
         ];
         $sortCol = $sortMap[$orderColIdx] ?? 'entry_time';
 
@@ -283,10 +288,10 @@ class DataTableController extends Controller
         $recordsFiltered = (clone $baseQuery)->count();
 
         $sortMap = [
-            0 => 'created_at',
-            1 => 'action',
-            3 => 'reason',
-            4 => 'ip_address',
+            1 => 'created_at',
+            2 => 'action',
+            4 => 'reason',
+            5 => 'ip_address',
         ];
         $sortCol = $sortMap[$orderColIdx] ?? 'created_at';
 
@@ -342,9 +347,9 @@ class DataTableController extends Controller
         $recordsFiltered = (clone $baseQuery)->count();
 
         $sortMap = [
-            0 => 'ticket_number',
-            3 => 'entry_time',
-            4 => 'session_status',
+            1 => 'ticket_number',
+            4 => 'entry_time',
+            5 => 'session_status',
         ];
         $sortCol = $sortMap[$orderColIdx] ?? 'entry_time';
 
@@ -405,8 +410,8 @@ class DataTableController extends Controller
         $recordsFiltered = (clone $baseQuery)->count();
 
         $sortMap = [
-            0 => 'name',
-            3 => 'is_active',
+            1 => 'name',
+            5 => 'is_active',
         ];
         $sortCol = $sortMap[$orderColIdx] ?? 'name';
 
@@ -484,10 +489,10 @@ class DataTableController extends Controller
         $recordsFiltered = (clone $baseQuery)->count();
 
         $sortMap = [
-            0 => 'captured_at',
-            2 => 'detected_total',
-            3 => 'location_camera_total',
-            4 => 'variance',
+            1 => 'captured_at',
+            3 => 'detected_total',
+            4 => 'location_camera_total',
+            5 => 'variance',
         ];
         $sortCol = $sortMap[$orderColIdx] ?? 'captured_at';
 

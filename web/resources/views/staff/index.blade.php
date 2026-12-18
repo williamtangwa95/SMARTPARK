@@ -73,6 +73,7 @@
     <table id="dtStaff" class="table table-hover align-middle mb-0 w-100">
       <thead class="table-light">
         <tr>
+          <th style="width:42px;">#</th>
           <th>Staff Member</th>
           <th>Contact</th>
           <th>Role</th>
@@ -305,8 +306,9 @@
         d.role = $('#staffRoleFilter').val() || '';
       }
     },
-    order: [[0, 'asc']],
+    order: [[1, 'asc']],
     columns: [
+      window.spSnColumn(),
       {
         data: 'name',
         render: (_, __, row) => {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\ParkingLocation;
+use App\Models\VehicleCategory;
 use App\Services\ReportService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -19,7 +20,7 @@ class ReportController extends Controller
         $user = $request->user();
         abort_unless($user->can('view location reports') || $user->can('view consolidated reports'), 403);
 
-        $filters = $request->only(['location_id', 'from', 'to']);
+        $filters = $request->only(['location_id', 'from', 'to', 'status', 'vehicle_category_id']);
         if (! empty($filters['location_id'])) {
             abort_unless($user->canAccessLocation((int) $filters['location_id']), 403);
         }
@@ -30,7 +31,15 @@ class ReportController extends Controller
             ->orderBy('name')
             ->get();
 
-        return view('reports.index', compact('report', 'filters', 'accessibleLocations'));
+        $businessIds = $user->isSuperAdmin()
+            ? $accessibleLocations->pluck('business_id')->unique()->all()
+            : [$user->business_id];
+        $accessibleCategories = VehicleCategory::query()
+            ->whereIn('business_id', $businessIds ?: [-1])
+            ->orderBy('name')
+            ->get();
+
+        return view('reports.index', compact('report', 'filters', 'accessibleLocations', 'accessibleCategories'));
     }
 
     public function exportPdf(Request $request): Response
@@ -38,7 +47,7 @@ class ReportController extends Controller
         $user = $request->user();
         abort_unless($user->can('view location reports') || $user->can('view consolidated reports'), 403);
 
-        $filters = $request->only(['location_id', 'from', 'to']);
+        $filters = $request->only(['location_id', 'from', 'to', 'status', 'vehicle_category_id']);
         if (! empty($filters['location_id'])) {
             abort_unless($user->canAccessLocation((int) $filters['location_id']), 403);
         }
@@ -53,7 +62,7 @@ class ReportController extends Controller
         $user = $request->user();
         abort_unless($user->can('view location reports') || $user->can('view consolidated reports'), 403);
 
-        $filters = $request->only(['location_id', 'from', 'to']);
+        $filters = $request->only(['location_id', 'from', 'to', 'status', 'vehicle_category_id']);
         if (! empty($filters['location_id'])) {
             abort_unless($user->canAccessLocation((int) $filters['location_id']), 403);
         }

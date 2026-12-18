@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ParkingCamera;
 use App\Models\ParkingLocation;
 use App\Models\ParkingSession;
 use App\Models\Vehicle;
@@ -45,7 +46,25 @@ class GateController extends Controller
         $categories = VehicleCategory::whereIn('business_id', $businessIds ?: [-1])->where('is_active', true)->orderBy('name')->get();
         $brands = VehicleBrand::whereIn('business_id', $businessIds ?: [-1])->where('is_active', true)->orderBy('name')->get();
 
-        return view('gate.scan', compact('locations', 'categories', 'brands', 'mode', 'canEntry', 'canExit'));
+        $registeredGateCameras = ParkingCamera::query()
+            ->whereIn('location_id', $locations->pluck('id')->all() ?: [-1])
+            ->whereIn('camera_role', [ParkingCamera::ROLE_ENTRY_GATE, ParkingCamera::ROLE_EXIT_GATE])
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get()
+            ->map(fn (ParkingCamera $c) => [
+                'id' => $c->id,
+                'location_id' => $c->location_id,
+                'name' => $c->name,
+                'zone_name' => $c->zone_name,
+                'camera_role' => $c->camera_role,
+                'stream_type' => $c->stream_type,
+                'stream_type_label' => $c->streamTypeLabel(),
+                'has_stream_url' => ! empty($c->stream_url),
+            ])
+            ->values();
+
+        return view('gate.scan', compact('locations', 'categories', 'brands', 'mode', 'canEntry', 'canExit', 'registeredGateCameras'));
     }
 
     public function entryView(Request $request): View
@@ -95,15 +114,32 @@ class GateController extends Controller
         $validated = $request->validate([
             'location_id' => ['required', 'integer', 'exists:parking_locations,id'],
             'gate_type' => ['required', 'in:entry,exit,manual'],
-            'stream_url' => ['required', 'string', 'max:500', 'regex:/^(rtsp|rtsps|http|https):\/\/.+/i'],
+            'camera_id' => ['nullable', 'integer', 'exists:parking_cameras,id'],
+            'stream_url' => ['nullable', 'string', 'max:500', 'regex:/^(rtsp|rtsps|http|https):\/\/.+/i'],
         ]);
 
         abort_unless($user->canAccessLocation((int) $validated['location_id']), 403);
         $location = ParkingLocation::findOrFail($validated['location_id']);
 
+        $streamUrl = trim((string) ($validated['stream_url'] ?? ''));
+
+        if (! empty($validated['camera_id'])) {
+            $camera = ParkingCamera::findOrFail((int) $validated['camera_id']);
+            abort_unless($user->canAccessLocation($camera->location_id), 403, 'Unauthorized camera.');
+            abort_unless($camera->location_id === $location->id, 422, 'Selected camera does not belong to this branch.');
+            if (! $camera->is_active || empty($camera->stream_url)) {
+                return response()->json(['error' => 'Selected registered camera is inactive or has no stream URL configured.'], 422);
+            }
+            $streamUrl = $camera->stream_url;
+        }
+
+        if ($streamUrl === '') {
+            return response()->json(['error' => 'Select a registered gate camera or provide a valid RTSP/HTTP stream URL.'], 422);
+        }
+
         try {
             $scan = $this->anprService->scanFromStream(
-                streamUrl: $validated['stream_url'],
+                streamUrl: $streamUrl,
                 location: $location,
                 gateType: $validated['gate_type'],
                 actor: $user,

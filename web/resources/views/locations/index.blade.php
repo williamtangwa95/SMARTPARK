@@ -11,8 +11,6 @@
 <style>
   .stat-pill { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 0.85rem 1.1rem; display: flex; align-items: center; gap: 0.85rem; }
   .stat-icon { width: 42px; height: 42px; border-radius: 10px; background: #f0f9ff; color: #0284c7; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
-  .branch-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 1.25rem; height: 100%; display: flex; flex-direction: column; justify-content: space-between; transition: transform .15s ease, box-shadow .15s ease; }
-  .branch-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(14,165,233,.09); border-color: #bae6fd; }
 </style>
 
 <!-- Compact Solid Sky-Blue Header Banner -->
@@ -61,117 +59,111 @@
   </div>
 </div>
 
-<!-- Search & Status Filter Bar -->
-<div class="sp-card p-3 mb-4">
-  <div class="row g-2 align-items-center">
-    <div class="col-md-6">
-      <div class="input-group input-group-sm">
-        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
-        <input type="text" id="locationSearch" class="form-control" placeholder="Search branches by name, code, or address...">
-      </div>
-    </div>
-    <div class="col-md-6 d-flex justify-content-md-end gap-2">
-      <select id="locationStatusFilter" class="form-select form-select-sm" style="max-width: 190px;">
-        <option value="ALL">All Statuses</option>
-        <option value="open">Open</option>
-        <option value="closed">Closed</option>
-        <option value="maintenance">Maintenance</option>
-      </select>
-    </div>
+<!-- Locations DataTable Card -->
+<div class="sp-card p-3 p-md-4">
+  <div class="d-flex justify-content-end mb-2">
+    <select id="locationStatusFilter" class="form-select form-select-sm" style="max-width: 190px;">
+      <option value="">All Statuses</option>
+      <option value="OPEN">Open</option>
+      <option value="CLOSED">Closed</option>
+      <option value="MAINTENANCE">Maintenance</option>
+    </select>
   </div>
-</div>
 
-<!-- Responsive Branch Cards Grid -->
-<div class="row g-4" id="locationsGrid">
-  @forelse($locations as $loc)
-  @php
-    $statusCls = match($loc->operating_status) {
-      'open' => 'bg-success-subtle text-success border border-success-subtle',
-      'closed' => 'bg-danger-subtle text-danger border border-danger-subtle',
-      default => 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
-    };
-    $locTotal = $loc->occupancy->sum('total_spaces');
-    $locOcc = $loc->occupancy->sum('occupied_spaces');
-  @endphp
-  <div class="col-md-6 col-xl-4 location-card-col"
-       data-search="{{ strtolower($loc->name . ' ' . $loc->code . ' ' . $loc->address) }}"
-       data-status="{{ $loc->operating_status }}">
-    <div class="branch-card">
-      <div>
-        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-          <div>
+  <div class="table-responsive">
+    <table id="dtLocations" class="table table-hover align-middle mb-0 w-100">
+      <thead class="table-light">
+        <tr>
+          <th style="width: 42px;">#</th>
+          <th>Branch</th>
+          <th>Address &amp; Contact</th>
+          <th style="min-width: 220px;">Live Occupancy</th>
+          <th class="text-center">Staff</th>
+          <th>Status</th>
+          <th class="text-end" style="width: 175px;">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @foreach($locations as $loc)
+        @php
+          $statusCls = match($loc->operating_status) {
+            'open' => 'bg-success-subtle text-success border border-success-subtle',
+            'closed' => 'bg-danger-subtle text-danger border border-danger-subtle',
+            default => 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
+          };
+          $locTotal = $loc->occupancy->sum('total_spaces');
+          $locOcc = $loc->occupancy->sum('occupied_spaces');
+          $locPct = $locTotal > 0 ? round(($locOcc / $locTotal) * 100) : 0;
+        @endphp
+        <tr>
+          <td class="small text-muted">{{ $loop->iteration }}</td>
+          <td>
             <div class="d-flex align-items-center gap-2 flex-wrap">
-              <h5 class="fw-bold mb-0">{{ $loc->name }}</h5>
-              @if($loc->code)<span class="badge bg-light text-dark border">{{ $loc->code }}</span>@endif
+              <a href="{{ route('locations.show', $loc) }}" class="fw-bold text-dark text-decoration-none">{{ $loc->name }}</a>
+              @if($loc->code)<span class="badge bg-light text-dark border font-monospace">{{ $loc->code }}</span>@endif
             </div>
             @if($isSuperAdmin && $loc->business)
               <div class="small text-primary fw-semibold">{{ $loc->business->name }}</div>
             @endif
-          </div>
-          <span class="badge rounded-pill px-2 py-1 {{ $statusCls }}">{{ strtoupper($loc->operating_status) }}</span>
-        </div>
-
-        <div class="small text-muted mb-3">
-          @if($loc->address)<div><i class="bi bi-geo-alt me-1"></i>{{ $loc->address }}</div>@endif
-          @if($loc->contact_phone)<div><i class="bi bi-telephone me-1"></i>{{ $loc->contact_phone }}</div>@endif
-        </div>
-
-        <div class="border-top pt-2 mb-3">
-          <div class="d-flex justify-content-between small fw-semibold mb-2">
-            <span class="text-muted">Live Occupancy</span>
-            <span>{{ $locOcc }} / {{ $locTotal }} spaces</span>
-          </div>
-          @forelse($loc->occupancy as $occ)
-            <div class="mb-2">
-              <div class="d-flex justify-content-between" style="font-size:.78rem;">
-                <span>{{ $occ['category_name'] }}</span>
-                <span class="fw-semibold {{ $occ['is_full'] ? 'text-danger' : 'text-dark' }}">{{ $occ['occupied_spaces'] }}/{{ $occ['total_spaces'] }} ({{ $occ['occupancy_percent'] }}%)</span>
-              </div>
-              <div class="progress mt-1" style="height: 6px;">
-                <div class="progress-bar {{ $occ['is_full'] ? 'bg-danger' : 'bg-info' }}" style="width: {{ min(100, $occ['occupancy_percent']) }}%"></div>
-              </div>
+          </td>
+          <td class="small text-muted">
+            @if($loc->address)<div><i class="bi bi-geo-alt me-1 text-primary"></i>{{ $loc->address }}</div>@endif
+            @if($loc->contact_phone)<div><i class="bi bi-telephone me-1"></i>{{ $loc->contact_phone }}</div>@endif
+            @if(!$loc->address && !$loc->contact_phone)<span>—</span>@endif
+          </td>
+          <td>
+            <div class="d-flex justify-content-between small fw-semibold mb-1">
+              <span>{{ $locOcc }} / {{ $locTotal }} spaces</span>
+              <span class="{{ $locPct >= 90 ? 'text-danger' : 'text-primary' }}">{{ $locPct }}%</span>
             </div>
-          @empty
-            <div class="small text-muted fst-italic">No capacity configured yet.</div>
-          @endforelse
-        </div>
-      </div>
-
-      <div class="d-flex justify-content-between align-items-center pt-2 border-top flex-wrap gap-2">
-        <span class="small text-muted"><i class="bi bi-people me-1"></i>{{ $loc->users->count() }} staff</span>
-        <div class="d-flex gap-1">
-          @can('manage locations')
-            <button type="button" class="btn btn-outline-primary btn-sm btn-edit-location"
-                    data-url="{{ route('locations.update', $loc) }}"
-                    data-name="{{ $loc->name }}"
-                    data-code="{{ $loc->code }}"
-                    data-address="{{ $loc->address }}"
-                    data-phone="{{ $loc->contact_phone }}"
-                    data-status="{{ $loc->operating_status }}"
-                    data-description="{{ $loc->description }}"
-                    title="Edit location">
-              <i class="bi bi-pencil-square"></i>
-            </button>
-            <button type="button" class="btn btn-outline-danger btn-sm btn-delete-location"
-                    data-url="{{ route('locations.destroy', $loc) }}"
-                    data-name="{{ $loc->name }}"
-                    title="Delete location">
-              <i class="bi bi-trash"></i>
-            </button>
-          @endcan
-          <a href="{{ route('locations.show', $loc) }}" class="btn btn-outline-secondary btn-sm">Details <i class="bi bi-arrow-right ms-1"></i></a>
-        </div>
-      </div>
-    </div>
+            <div class="progress mb-1" style="height: 6px;">
+              <div class="progress-bar {{ $locPct >= 90 ? 'bg-danger' : 'bg-info' }}" style="width: {{ min(100, $locPct) }}%"></div>
+            </div>
+            @if($loc->occupancy->isNotEmpty())
+              <div class="d-flex flex-wrap gap-1 mt-1">
+                @foreach($loc->occupancy as $occ)
+                  <span class="badge bg-light text-dark border fw-normal" style="font-size:.7rem;">
+                    {{ $occ['category_name'] }}: <strong>{{ $occ['occupied_spaces'] }}/{{ $occ['total_spaces'] }}</strong>
+                  </span>
+                @endforeach
+              </div>
+            @else
+              <div class="text-muted fst-italic" style="font-size:.74rem;">No capacity configured</div>
+            @endif
+          </td>
+          <td class="text-center text-nowrap small fw-semibold">
+            <i class="bi bi-people text-muted me-1"></i>{{ $loc->users->count() }}
+          </td>
+          <td>
+            <span class="badge rounded-pill px-2 py-1 {{ $statusCls }}">{{ strtoupper($loc->operating_status) }}</span>
+          </td>
+          <td class="text-end text-nowrap">
+            @can('manage locations')
+              <button type="button" class="btn btn-outline-primary btn-sm btn-edit-location"
+                      data-url="{{ route('locations.update', $loc) }}"
+                      data-name="{{ $loc->name }}"
+                      data-code="{{ $loc->code }}"
+                      data-address="{{ $loc->address }}"
+                      data-phone="{{ $loc->contact_phone }}"
+                      data-status="{{ $loc->operating_status }}"
+                      data-description="{{ $loc->description }}"
+                      title="Edit location">
+                <i class="bi bi-pencil-square"></i>
+              </button>
+              <button type="button" class="btn btn-outline-danger btn-sm btn-delete-location ms-1"
+                      data-url="{{ route('locations.destroy', $loc) }}"
+                      data-name="{{ $loc->name }}"
+                      title="Delete location">
+                <i class="bi bi-trash"></i>
+              </button>
+            @endcan
+            <a href="{{ route('locations.show', $loc) }}" class="btn btn-outline-secondary btn-sm ms-1">Details <i class="bi bi-arrow-right"></i></a>
+          </td>
+        </tr>
+        @endforeach
+      </tbody>
+    </table>
   </div>
-  @empty
-  <div class="col-12">
-    <div class="sp-card p-5 text-center text-muted">
-      <i class="bi bi-geo-alt fs-1 text-primary d-block mb-2"></i>
-      No parking locations available yet.
-    </div>
-  </div>
-  @endforelse
 </div>
 
 @can('manage locations')
@@ -290,17 +282,25 @@
 @push('scripts')
 <script>
 (function($){
-  function filterLocations() {
-    const q = ($('#locationSearch').val() || '').trim().toLowerCase();
-    const st = $('#locationStatusFilter').val();
-    $('.location-card-col').each(function(){
-      const matchText = $(this).data('search').includes(q);
-      const matchSt = st === 'ALL' || $(this).data('status') === st;
-      $(this).toggle(matchText && matchSt);
+  const dtLocations = $('#dtLocations').DataTable(window.spDataTableDefaults({
+    pageLength: 10,
+    order: [[1, 'asc']],
+    columnDefs: [
+      { orderable: false, targets: [0, 3, 6] }
+    ]
+  }));
+
+  dtLocations.on('order.dt search.dt draw.dt', function () {
+    const start = dtLocations.page.info().start;
+    dtLocations.column(0, { search: 'applied', order: 'applied', page: 'current' }).nodes().each(function (cell, i) {
+      cell.innerHTML = start + i + 1;
     });
-  }
-  $('#locationSearch').on('input', filterLocations);
-  $('#locationStatusFilter').on('change', filterLocations);
+  }).draw();
+
+  $('#locationStatusFilter').on('change', function () {
+    const val = $(this).val();
+    dtLocations.column(5).search(val ? '^' + val + '$' : '', true, false).draw();
+  });
 
   const editLocEl = document.getElementById('editLocationModal');
   const editLocModal = editLocEl ? new bootstrap.Modal(editLocEl) : null;
@@ -325,10 +325,11 @@
       type: 'DELETE',
       headers: { 'Accept': 'application/json' },
       success: function(){
-        $btn.closest('.location-card-col').fadeOut(200, function(){ $(this).remove(); });
+        dtLocations.row($btn.closest('tr')).remove().draw(false);
+        window.spSwalSuccess(`Parking location "${name}" deleted.`);
       },
       error: function(xhr){
-        alert((xhr.responseJSON && xhr.responseJSON.message) || 'Could not delete location.');
+        window.spSwalError((xhr.responseJSON && xhr.responseJSON.message) || 'Could not delete location.');
       }
     });
   });

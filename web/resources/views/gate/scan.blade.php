@@ -37,7 +37,125 @@
     background: #f8fafc;
     border: 1px solid #e2e8f0;
     border-radius: 10px;
-    padding: 0.5rem 0.8rem;
+    padding: 0.45rem 0.75rem;
+    min-height: 36px;
+  }
+  .scan-viewport {
+    position: relative;
+    background: #0f172a;
+    border-radius: 12px;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .scan-viewport video,
+  .scan-viewport img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .scan-viewport img { object-fit: contain; }
+  .scan-idle-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 1.25rem;
+    color: #94a3b8;
+  }
+  .scan-idle-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: rgba(56, 189, 248, 0.14);
+    color: #38bdf8;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    margin-bottom: 0.6rem;
+  }
+  .scan-toolbar .btn { font-weight: 600; }
+  .plate-input-group {
+    border: 2px solid #cbd5e1;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fefce8;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .plate-input-group:focus-within {
+    border-color: #0284c7;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+  }
+  .plate-input-tz {
+    background: #0f172a;
+    color: #38bdf8;
+    font-weight: 800;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    padding: 0 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+  }
+  .plate-input-group input {
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    letter-spacing: 0.1em;
+    font-size: 1.2rem;
+  }
+  .plate-input-group .btn-sky {
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+  .cat-chip {
+    border: 1.5px solid #e2e8f0;
+    background: #ffffff;
+    color: #334155;
+    border-radius: 10px;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: all .15s ease;
+  }
+  .cat-chip:hover { border-color: #38bdf8; color: #0284c7; background: #f0f9ff; }
+  .cat-chip.active { background: #0284c7; border-color: #0284c7; color: #ffffff; box-shadow: 0 3px 8px rgba(2, 132, 199, 0.25); }
+  .exit-empty-box {
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 12px;
+    background: #f8fafc;
+    padding: 0.9rem 1rem;
+  }
+  .exit-inside-row {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #ffffff;
+    transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
+  }
+  .exit-inside-row:hover {
+    border-color: #7dd3fc;
+    background: #f0f9ff;
+    box-shadow: 0 2px 6px rgba(2, 132, 199, 0.08);
+  }
+  .sp-thin-scroll { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+  .sp-thin-scroll::-webkit-scrollbar { width: 6px; }
+  .sp-thin-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+  @media (max-width: 575.98px) {
+    .scan-hero .btn-group { width: 100%; }
+    .scan-hero .btn-group .btn { flex: 1; }
+    .scan-toolbar .btn { flex: 1 1 auto; }
+    .plate-input-group input { font-size: 1.05rem; }
   }
 </style>
 
@@ -80,24 +198,19 @@
           <span class="scan-icon-box"><i class="bi bi-camera-video-fill"></i></span>
           <h6 class="fw-bold mb-0">Scanner</h6>
         </div>
-        <div class="btn-group btn-group-sm" role="group">
-          <button type="button" class="btn btn-sky btn-cam-source" data-source="webcam">USB / Cam</button>
-          <button type="button" class="btn btn-outline-primary btn-cam-source" data-source="ip">IP / CCTV</button>
+        <div class="btn-group btn-group-sm" role="group" aria-label="Camera Source">
+          <button type="button" class="btn btn-sky btn-cam-source" data-source="registered"><i class="bi bi-hdd-network me-1"></i>Registered</button>
+          <button type="button" class="btn btn-outline-primary btn-cam-source" data-source="webcam"><i class="bi bi-webcam me-1"></i>Device Cam</button>
         </div>
       </div>
 
       <div class="p-3">
-        <!-- Action Toolbar -->
-        <div class="d-flex flex-wrap gap-1 mb-2">
-          <button type="button" class="btn btn-sky btn-sm" id="btnStartCam"><i class="bi bi-camera-video me-1"></i>Start</button>
-          <button type="button" class="btn btn-outline-danger btn-sm d-none" id="btnStopCam"><i class="bi bi-stop-circle me-1"></i>Stop</button>
-          <button type="button" class="btn btn-outline-success btn-sm" id="btnToggleAutoScan" aria-pressed="false"><i class="bi bi-broadcast me-1"></i>Auto-Scan: OFF</button>
-          <button type="button" class="btn btn-outline-primary btn-sm" id="btnCaptureScan"><i class="bi bi-camera me-1"></i>Scan</button>
-          <input type="checkbox" id="chkAutoScan" class="d-none">
+        <!-- Source Controls (Compact, Single Row) -->
+        <div id="registeredCameraControlsBox" class="mb-2">
+          <select id="registeredCameraSelect" class="form-select form-select-sm"></select>
         </div>
 
-        <!-- USB / Webcam Selector -->
-        <div id="webcamControlsBox" class="mb-2">
+        <div id="webcamControlsBox" class="mb-2 d-none">
           <div class="input-group input-group-sm">
             <select id="cameraDeviceSelect" class="form-select">
               <option value="">Default Camera (1080p)</option>
@@ -106,12 +219,6 @@
               <i class="bi bi-arrow-clockwise"></i>
             </button>
           </div>
-        </div>
-
-        <!-- External IP / CCTV URL -->
-        <div id="ipCameraControlsBox" class="mb-2 d-none">
-          <input type="text" id="ipCameraUrlInput" class="form-control form-control-sm font-monospace"
-                 placeholder="rtsp://user:pass@ip:554/stream1 or http://ip/shot.jpg">
         </div>
 
         <!-- HTTP Phone Camera Fallback -->
@@ -123,23 +230,40 @@
           <input type="file" id="nativePhoneCameraInput" class="d-none" accept="image/*" capture="environment">
         </div>
 
-        <!-- Camera Viewport -->
-        <div class="cam-box mb-2">
-          <video id="gateVideo" autoplay playsinline muted></video>
-          <img id="ipSnapshotPreview" class="d-none w-100 h-100" style="object-fit:contain;background:#0f172a;" alt="CCTV Snapshot">
-          <div class="cam-reticle" id="gateReticle"></div>
+        <!-- Clean Camera Viewport (No Broken Image Icon) -->
+        <div class="scan-viewport mb-2">
+          <video id="gateVideo" class="d-none" autoplay playsinline muted></video>
+          <img id="ipSnapshotPreview" class="d-none" alt="Gate Camera Frame">
+          <div class="cam-reticle d-none" id="gateReticle"></div>
           <canvas id="gateCanvas" class="d-none"></canvas>
+
+          <div id="camIdlePlaceholder" class="scan-idle-overlay">
+            <span class="scan-idle-icon"><i class="bi bi-camera-video"></i></span>
+            <div id="camIdleTitle" class="fw-semibold text-white small">Registered Camera Ready</div>
+            <div id="camIdleSub" class="small mt-1" style="font-size:.76rem;color:#94a3b8;">Click Scan or enable Auto-Scan</div>
+            <button type="button" id="btnFallbackDeviceCam" class="btn btn-sky btn-sm mt-2 px-3 d-none">
+              <i class="bi bi-webcam me-1"></i>Switch to Device Cam
+            </button>
+          </div>
         </div>
 
-        <!-- Compact Status & Upload Row -->
-        <div class="scan-status-strip d-flex justify-content-between align-items-center small mb-2">
+        <!-- Compact Action Toolbar -->
+        <div class="scan-toolbar d-flex flex-wrap align-items-center gap-1 mb-2">
+          <button type="button" class="btn btn-sky btn-sm d-none" id="btnStartCam"><i class="bi bi-play-fill me-1"></i>Start</button>
+          <button type="button" class="btn btn-outline-danger btn-sm d-none" id="btnStopCam"><i class="bi bi-stop-fill me-1"></i>Stop</button>
+          <button type="button" class="btn btn-sky btn-sm" id="btnCaptureScan"><i class="bi bi-camera me-1"></i>Scan</button>
+          <button type="button" class="btn btn-outline-success btn-sm" id="btnToggleAutoScan" aria-pressed="false"><i class="bi bi-broadcast me-1"></i>Auto-Scan: OFF</button>
+          <label class="btn btn-outline-secondary btn-sm mb-0 ms-auto" title="Upload plate photo">
+            <i class="bi bi-upload me-1"></i>Upload
+            <input type="file" id="manualAnprFile" class="d-none" accept=".jpg,.jpeg,.png,.bmp">
+          </label>
+          <input type="checkbox" id="chkAutoScan" class="d-none">
+        </div>
+
+        <!-- Compact Status Strip -->
+        <div class="scan-status-strip d-flex flex-wrap justify-content-between align-items-center gap-1 small">
           <span id="scanStatus" class="text-muted fw-semibold">Ready</span>
           <span id="anprMeta"></span>
-        </div>
-
-        <div class="input-group input-group-sm">
-          <input type="file" id="manualAnprFile" class="form-control" accept=".jpg,.jpeg,.png,.bmp">
-          <button type="button" class="btn btn-outline-primary" id="btnUploadAnpr"><i class="bi bi-upload me-1"></i>Scan File</button>
         </div>
       </div>
     </div>
@@ -162,54 +286,84 @@
           <input type="hidden" name="location_id" id="entryLocationHidden">
           <input type="hidden" name="entry_anpr_scan_id" id="entryScanId">
 
-          <!-- Essential 2 Fields -->
-          <div class="row g-3 mb-3">
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Plate Number *</label>
-              <input type="text" name="plate_number" id="entryPlateInput" class="form-control form-control-lg text-uppercase font-monospace fw-bold" style="background:#fefce8;border-color:#cbd5e1;" placeholder="T 103 ABE" required>
+          <!-- Plate Number Input (TZ Plate Style) -->
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-uppercase text-muted mb-1" style="letter-spacing:.04em;">Vehicle Plate Number *</label>
+            <div class="input-group plate-input-group">
+              <span class="plate-input-tz">TZ</span>
+              <input type="text" name="plate_number" id="entryPlateInput" class="form-control form-control-lg text-uppercase font-monospace fw-bold" placeholder="T 103 ABE" required>
+              <button type="button" class="btn btn-link text-muted px-3 text-decoration-none" id="btnClearEntryPlate" title="Clear plate">
+                <i class="bi bi-x-lg"></i>
+              </button>
             </div>
-            <div class="col-md-6">
-              <label class="form-label small fw-semibold">Vehicle Category *</label>
-              <select name="vehicle_category_id" class="form-select form-select-lg" required>
-                @foreach($categories as $cat)
-                  <option value="{{ $cat->id }}">{{ $cat->name }}</option>
-                @endforeach
-              </select>
+          </div>
+
+          <!-- One-Tap Vehicle Category Selector (No Duplicate Dropdown) -->
+          @php
+            $defaultCat = $categories->first(fn($c) => strtolower($c->name) === 'car') ?? $categories->first();
+          @endphp
+          <div class="mb-3">
+            <label class="form-label small fw-bold text-uppercase text-muted mb-2" style="letter-spacing:.04em;">Vehicle Category *</label>
+            <input type="hidden" name="vehicle_category_id" id="entryCategoryInput" value="{{ $defaultCat?->id }}" required>
+            <div class="d-flex flex-wrap gap-2" id="entryCategoryChips">
+              @foreach($categories as $cat)
+                @php
+                  $cname = strtolower($cat->name);
+                  $isTricycle = str_contains($cname, 'tricycle') || str_contains($cname, 'bajaj') || str_contains($cname, 'tuk');
+                  $catIcon = str_contains($cname, 'motor') || str_contains($cname, 'bike') || str_contains($cname, 'boda')
+                    ? 'bi-scooter'
+                    : (str_contains($cname, 'bus')
+                      ? 'bi-bus-front-fill'
+                      : (str_contains($cname, 'truck') || str_contains($cname, 'lorry')
+                        ? 'bi-truck'
+                        : 'bi-car-front-fill'));
+                @endphp
+                <button type="button" class="cat-chip {{ $defaultCat && $cat->id === $defaultCat->id ? 'active' : '' }}" data-cat-id="{{ $cat->id }}">
+                  @if($isTricycle)
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d="M5 6a2 2 0 0 1 2-2h7.2a3 3 0 0 1 2.83 2.02L18.5 10H20a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1.18a3 3 0 0 1-5.64 0H9.82a3 3 0 0 1-5.64 0H3a1 1 0 0 1-1-1v-4.5A2.5 2.5 0 0 1 4.5 9H5V6zm2 0v4h8.6l-.93-2.66A1 1 0 0 0 13.73 6H7zm0 11a1.25 1.25 0 1 0 0-2.5A1.25 1.25 0 0 0 7 17zm10 0a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z"/>
+                    </svg>
+                  @else
+                    <i class="bi {{ $catIcon }}"></i>
+                  @endif
+                  <span>{{ $cat->name }}</span>
+                </button>
+              @endforeach
             </div>
           </div>
 
           <!-- Collapsible Optional Details -->
           <div class="mb-3">
-            <a class="small fw-semibold text-decoration-none text-primary d-inline-flex align-items-center gap-1" data-bs-toggle="collapse" href="#entryMoreDetails" role="button" aria-expanded="false">
-              <i class="bi bi-sliders2"></i>More Details (Brand, Customer, Photos)
-            </a>
+            <button type="button" class="btn btn-light border btn-sm fw-semibold text-primary d-inline-flex align-items-center gap-1 rounded-pill px-3" data-bs-toggle="collapse" data-bs-target="#entryMoreDetails" aria-expanded="false">
+              <i class="bi bi-sliders2"></i>Optional Details <span class="text-muted fw-normal">(Brand, Customer, Photos)</span>
+            </button>
             <div class="collapse mt-2" id="entryMoreDetails">
               <div class="border rounded-3 p-3 bg-light">
                 <div class="row g-2">
-                  <div class="col-md-6">
+                  <div class="col-sm-6">
                     <label class="form-label small fw-semibold mb-1">Brand</label>
                     <select name="vehicle_brand_id" class="form-select form-select-sm">
                       <option value="">-- Select --</option>
                       @foreach($brands as $b)<option value="{{ $b->id }}">{{ $b->name }}</option>@endforeach
                     </select>
                   </div>
-                  <div class="col-md-6">
+                  <div class="col-sm-6">
                     <label class="form-label small fw-semibold mb-1">Model / Color</label>
                     <input type="text" name="model" class="form-control form-control-sm" placeholder="Prado White">
                   </div>
-                  <div class="col-md-6">
+                  <div class="col-sm-6">
                     <label class="form-label small fw-semibold mb-1">Customer Name</label>
                     <input type="text" name="customer_name" class="form-control form-control-sm">
                   </div>
-                  <div class="col-md-6">
+                  <div class="col-sm-6">
                     <label class="form-label small fw-semibold mb-1">Customer Phone</label>
                     <input type="text" name="customer_phone" class="form-control form-control-sm" placeholder="+2557...">
                   </div>
-                  <div class="col-md-6">
+                  <div class="col-sm-6">
                     <label class="form-label small fw-semibold mb-1">Vehicle Photo</label>
                     <input type="file" name="vehicle_photo" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.bmp">
                   </div>
-                  <div class="col-md-6">
+                  <div class="col-sm-6">
                     <label class="form-label small fw-semibold mb-1">Plate Photo</label>
                     <input type="file" name="plate_photo" class="form-control form-control-sm" accept=".jpg,.jpeg,.png,.bmp">
                   </div>
@@ -224,10 +378,21 @@
             </div>
           </div>
 
-          <button type="submit" class="btn btn-sky w-100 py-2 fs-6">
+          <button type="submit" class="btn btn-sky w-100 py-2 fs-6 rounded-3 shadow-sm">
             <i class="bi bi-check-circle me-1"></i>Confirm Entry
           </button>
         </form>
+
+        <!-- Recent Entries at This Branch -->
+        <div class="border-top pt-3 mt-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small fw-bold text-dark"><i class="bi bi-clock-history text-primary me-1"></i>Recent Parked Here</span>
+            <span id="entryRecentCount" class="badge rounded-pill bg-primary-subtle text-primary">0</span>
+          </div>
+          <div id="entryRecentList" class="d-flex flex-column gap-2 sp-thin-scroll" style="max-height: 215px; overflow-y: auto;">
+            <div class="text-center text-muted py-2 small">Loading...</div>
+          </div>
+        </div>
       </div>
     </div>
     @endif
@@ -242,14 +407,21 @@
         <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">EXIT</span>
       </div>
       <div class="p-3 p-md-4">
-        <div class="input-group input-group-lg mb-3">
-          <input type="text" id="exitPlateInput" class="form-control text-uppercase font-monospace fw-bold" style="background:#fefce8;" placeholder="T 103 ABE">
-          <button type="button" class="btn btn-sky px-4" id="btnLookupExit"><i class="bi bi-search me-1"></i>Match</button>
+        <label class="form-label small fw-bold text-uppercase text-muted mb-1" style="letter-spacing:.04em;">Find Vehicle to Checkout</label>
+        <div class="input-group plate-input-group mb-3">
+          <span class="plate-input-tz">TZ</span>
+          <input type="text" id="exitPlateInput" class="form-control form-control-lg text-uppercase font-monospace fw-bold" placeholder="T 103 ABE">
+          <button type="button" class="btn btn-sky px-3 px-sm-4 fw-semibold" id="btnLookupExit"><i class="bi bi-search me-1"></i>Match</button>
         </div>
         <div id="exitLookupAlert"></div>
-        <div id="exitSessionPanel" class="text-center text-muted py-4 small">
-          <i class="bi bi-upc-scan fs-2 text-primary opacity-50 d-block mb-2"></i>
-          Scan or enter a plate to check match &amp; checkout.
+        <div id="exitSessionPanel">
+          <div class="exit-empty-box d-flex align-items-center gap-3 small">
+            <span class="scan-icon-box flex-shrink-0" style="width:42px;height:42px;font-size:1.2rem;"><i class="bi bi-upc-scan"></i></span>
+            <div>
+              <div class="fw-bold text-dark">Ready for Checkout</div>
+              <div class="text-muted">Scan a plate, enter it above, or tap <strong>Exit</strong> on any parked vehicle below.</div>
+            </div>
+          </div>
         </div>
 
         <!-- Vehicles Currently Inside (Quick Manual Exit) -->
@@ -259,14 +431,17 @@
               <span class="small fw-bold text-dark"><i class="bi bi-car-front-fill text-primary me-1"></i>Vehicles Inside</span>
               <span id="exitInsideCount" class="badge rounded-pill bg-primary-subtle text-primary">0</span>
             </div>
-            <div class="d-flex align-items-center gap-1">
-              <input type="text" id="exitInsideFilter" class="form-control form-control-sm" style="width: 150px;" placeholder="Filter plate...">
+            <div class="d-flex align-items-center gap-1 flex-grow-1 flex-sm-grow-0 justify-content-end">
+              <div class="input-group input-group-sm" style="max-width: 195px;">
+                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" id="exitInsideFilter" class="form-control" placeholder="Filter plate...">
+              </div>
               <button type="button" id="btnRefreshInside" class="btn btn-sm btn-outline-secondary" title="Refresh list">
                 <i class="bi bi-arrow-clockwise"></i>
               </button>
             </div>
           </div>
-          <div id="exitInsideList" style="max-height: 260px; overflow-y: auto;">
+          <div id="exitInsideList" class="d-flex flex-column gap-2 sp-thin-scroll pe-1" style="max-height: 310px; overflow-y: auto;">
             <div class="text-center text-muted py-3 small">Loading parked vehicles...</div>
           </div>
         </div>
@@ -281,7 +456,8 @@
 <script>
 (function($){
   let currentMode = '{{ $mode }}';
-  let cameraSource = 'webcam'; // 'webcam' | 'ip'
+  let cameraSource = 'registered'; // 'registered' (default) | 'webcam'
+  const registeredGateCameras = @json($registeredGateCameras ?? []);
   let stream = null, timer = null, inFlight = false;
   let activeSessionId = null, exitScanId = null, lastScannedPlate = null, lastScanSnapshotUrl = null;
 
@@ -289,14 +465,80 @@
     return (str || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   }
 
-  function loadSavedIpUrl() {
-    const locId = $('#sharedLocationId').val();
-    const saved = localStorage.getItem('smartpark_ip_cam_' + locId) || '';
-    $('#ipCameraUrlInput').val(saved);
+  function refreshRegisteredCameras() {
+    const locId = Number($('#sharedLocationId').val());
+    const wantedRole = currentMode === 'exit' ? 'exit_gate' : 'entry_gate';
+    const label = currentMode === 'exit' ? 'Exit Gate' : 'Entry Gate';
+    const matching = registeredGateCameras.filter(c => Number(c.location_id) === locId && c.camera_role === wantedRole);
+
+    const $sel = $('#registeredCameraSelect').empty();
+    if (matching.length) {
+      matching.forEach(c => {
+        const zone = c.zone_name ? ` (${c.zone_name})` : '';
+        $sel.append(`<option value="${c.id}">${window.spEscapeHtml(c.name + zone)} — ${window.spEscapeHtml(c.stream_type_label)}</option>`);
+      });
+      $sel.prop('disabled', false).removeClass('d-none');
+      if (cameraSource === 'registered') {
+        $('#camIdleTitle').text(matching[0].name);
+        $('#camIdleSub').text(`${label} camera ready — click Scan or Auto-Scan`);
+        $('#btnFallbackDeviceCam').addClass('d-none');
+        if (!$('#ipSnapshotPreview').attr('src')) $('#camIdlePlaceholder').removeClass('d-none');
+        $('#scanStatus').text('Ready');
+      }
+    } else {
+      $sel.addClass('d-none').prop('disabled', true);
+      if (cameraSource === 'registered') {
+        $('#ipSnapshotPreview').addClass('d-none').removeAttr('src');
+        $('#camIdlePlaceholder').removeClass('d-none');
+        $('#camIdleTitle').text(`No ${label} Camera Registered`);
+        $('#camIdleSub').text('Switch to Device Cam or upload a plate photo.');
+        $('#btnFallbackDeviceCam').removeClass('d-none');
+        $('#scanStatus').text('No registered camera');
+      }
+    }
+  }
+
+  function setCameraSource(src) {
+    stopAutoScan();
+    cameraSource = src;
+    $('.btn-cam-source').removeClass('btn-sky').addClass('btn-outline-primary');
+    $(`.btn-cam-source[data-source="${src}"]`).removeClass('btn-outline-primary').addClass('btn-sky');
+
+    const isReg = src === 'registered';
+    $('#registeredCameraControlsBox').toggleClass('d-none', !isReg);
+    $('#webcamControlsBox').toggleClass('d-none', isReg);
+    $('#btnStartCam').toggleClass('d-none', isReg || !!stream);
+    $('#btnStopCam').toggleClass('d-none', isReg || !stream);
+    $('#cameraSecurityNotice').toggleClass('d-none', isReg || window.isSecureContext);
+
+    if (isReg) {
+      $('#gateVideo, #gateReticle').addClass('d-none');
+      if ($('#ipSnapshotPreview').attr('src')) {
+        $('#ipSnapshotPreview').removeClass('d-none');
+        $('#camIdlePlaceholder').addClass('d-none');
+      } else {
+        $('#ipSnapshotPreview').addClass('d-none');
+        $('#camIdlePlaceholder').removeClass('d-none');
+      }
+      refreshRegisteredCameras();
+    } else {
+      $('#ipSnapshotPreview').addClass('d-none');
+      if (stream) {
+        $('#gateVideo, #gateReticle').removeClass('d-none');
+        $('#camIdlePlaceholder').addClass('d-none');
+      } else {
+        $('#gateVideo, #gateReticle').addClass('d-none');
+        $('#camIdlePlaceholder').removeClass('d-none');
+        $('#camIdleTitle').text('Device Camera');
+        $('#camIdleSub').text('Click Start or Scan to activate webcam');
+        $('#btnFallbackDeviceCam').addClass('d-none');
+      }
+      $('#scanStatus').text('Device camera ready');
+    }
   }
 
   function loadActiveInsideVehicles() {
-    if (!$('#exitInsideList').length) return;
+    if (!$('#exitInsideList').length && !$('#entryRecentList').length) return;
     const locId = $('#sharedLocationId').val();
     if (!locId) return;
 
@@ -304,35 +546,60 @@
       .done(res => {
         const list = res.sessions || [];
         $('#exitInsideCount').text(list.length);
-        if (!list.length) {
-          $('#exitInsideList').html('<div class="text-center text-muted py-3 small">No vehicles currently inside this branch.</div>');
-          return;
+        $('#entryRecentCount').text(list.length);
+
+        if ($('#entryRecentList').length) {
+          if (!list.length) {
+            $('#entryRecentList').html('<div class="text-center text-muted py-2 small">No active vehicles parked at this branch yet.</div>');
+          } else {
+            const recentHtml = list.slice(0, 3).map(item => `
+              <div class="exit-inside-row d-flex justify-content-between align-items-center gap-2 py-2 px-3">
+                <div class="d-flex align-items-center gap-2">
+                  <span class="plate-badge" style="font-size:.8rem;">${window.spEscapeHtml(item.plate_number)}</span>
+                  <div class="small lh-sm">
+                    <div class="fw-semibold text-dark">${window.spEscapeHtml(item.category_name)}</div>
+                    <div class="text-muted" style="font-size:.73rem;">${window.spEscapeHtml(item.entry_time_short)} &bull; ${window.spEscapeHtml(item.ticket_number)}</div>
+                  </div>
+                </div>
+                <span class="badge rounded-pill bg-info-subtle text-dark">ACTIVE</span>
+              </div>
+            `).join('');
+            $('#entryRecentList').html(recentHtml);
+          }
         }
-        const rows = list.map(item => `
-          <div class="exit-inside-row d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-2 border-bottom"
-               data-search="${(item.plate_number + ' ' + item.ticket_number + ' ' + item.category_name).toLowerCase()}">
-            <div class="d-flex align-items-center gap-2">
-              <span class="plate-badge" style="font-size:.82rem;">${item.plate_number}</span>
-              <div class="small lh-sm">
-                <div class="fw-semibold text-dark">${item.category_name}</div>
-                <div class="text-muted" style="font-size:.74rem;">${item.entry_time_short} &bull; ${item.ticket_number}</div>
+
+        if ($('#exitInsideList').length) {
+          if (!list.length) {
+            $('#exitInsideList').html('<div class="text-center text-muted py-3 small">No vehicles currently inside this branch.</div>');
+            return;
+          }
+          const rows = list.map(item => `
+            <div class="exit-inside-row d-flex flex-wrap justify-content-between align-items-center gap-2 py-2 px-3"
+                 data-search="${window.spEscapeHtml((item.plate_number + ' ' + item.ticket_number + ' ' + item.category_name).toLowerCase())}">
+              <div class="d-flex align-items-center gap-2">
+                <span class="plate-badge" style="font-size:.82rem;">${window.spEscapeHtml(item.plate_number)}</span>
+                <div class="small lh-sm">
+                  <div class="fw-semibold text-dark">${window.spEscapeHtml(item.category_name)}</div>
+                  <div class="text-muted" style="font-size:.74rem;">${window.spEscapeHtml(item.entry_time_short)} &bull; ${window.spEscapeHtml(item.ticket_number)}</div>
+                </div>
+              </div>
+              <div class="d-inline-flex align-items-center gap-1 ms-auto">
+                <button type="button" class="btn-copy-plate" data-plate="${window.spEscapeHtml(item.plate_number)}" title="Copy plate number">
+                  <i class="bi bi-clipboard"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-sky py-1 px-3 btn-quick-exit" data-plate="${window.spEscapeHtml(item.plate_number)}" title="Load plate for exit">
+                  <i class="bi bi-box-arrow-right me-1"></i>Exit
+                </button>
               </div>
             </div>
-            <div class="d-inline-flex align-items-center gap-1">
-              <button type="button" class="btn-copy-plate" data-plate="${item.plate_number}" title="Copy plate number">
-                <i class="bi bi-clipboard"></i>
-              </button>
-              <button type="button" class="btn btn-sm btn-sky py-1 px-2 btn-quick-exit" data-plate="${item.plate_number}" title="Load plate for exit">
-                <i class="bi bi-box-arrow-right me-1"></i>Exit
-              </button>
-            </div>
-          </div>
-        `).join('');
-        $('#exitInsideList').html(rows);
-        applyInsideFilter();
+          `).join('');
+          $('#exitInsideList').html(rows);
+          applyInsideFilter();
+        }
       })
       .fail(() => {
         $('#exitInsideList').html('<div class="text-center text-muted py-3 small">Could not load vehicles inside.</div>');
+        $('#entryRecentList').html('');
       });
   }
 
@@ -346,15 +613,12 @@
 
   function syncLocation() {
     $('#entryLocationHidden').val($('#sharedLocationId').val());
-    loadSavedIpUrl();
+    refreshRegisteredCameras();
     loadActiveInsideVehicles();
   }
   syncLocation();
   $('#sharedLocationId').on('change', syncLocation);
-  $('#ipCameraUrlInput').on('input', function(){
-    const locId = $('#sharedLocationId').val();
-    localStorage.setItem('smartpark_ip_cam_' + locId, ($(this).val() || '').trim());
-  });
+  $('#btnFallbackDeviceCam').on('click', () => setCameraSource('webcam'));
 
   function refreshCameraDevices() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
@@ -377,23 +641,11 @@
   refreshCameraDevices();
   $('#btnRefreshCams').on('click', refreshCameraDevices);
 
-  // Switch between USB/Webcam (1080p) and External IP/CCTV Camera
+  // Switch between Registered Gate Camera (default) and Device Built-in / USB Camera
   $('.btn-cam-source').on('click', function(){
     const src = $(this).data('source');
     if (src === cameraSource) return;
-    stopAutoScan();
-    cameraSource = src;
-    $('.btn-cam-source').removeClass('btn-sky').addClass('btn-outline-primary');
-    $(this).removeClass('btn-outline-primary').addClass('btn-sky');
-
-    const isIp = src === 'ip';
-    $('#webcamControlsBox').toggleClass('d-none', isIp);
-    $('#ipCameraControlsBox').toggleClass('d-none', !isIp);
-    $('#gateVideo, #gateReticle').toggleClass('d-none', isIp);
-    $('#ipSnapshotPreview').toggleClass('d-none', !isIp);
-    $('#btnStartCam').toggleClass('d-none', isIp || !!stream);
-    $('#btnStopCam').toggleClass('d-none', isIp || !stream);
-    $('#scanStatus').text(isIp ? 'IP / CCTV mode ready' : 'USB / Webcam mode ready');
+    setCameraSource(src);
   });
 
   function syncAutoScanUi(isOn) {
@@ -426,9 +678,12 @@
 
     $('#panelEntry').toggleClass('d-none', mode !== 'entry');
     $('#panelExit').toggleClass('d-none', mode !== 'exit');
+    refreshRegisteredCameras();
     if (mode === 'exit') loadActiveInsideVehicles();
     $('#gateReticle').css('border-color', '#38bdf8');
-    $('#scanStatus').text('Switched to ' + (mode === 'entry' ? 'Entry Gate' : 'Exit Gate'));
+    if (cameraSource !== 'registered') {
+      $('#scanStatus').text('Switched to ' + (mode === 'entry' ? 'Entry Gate' : 'Exit Gate'));
+    }
   });
 
   // Render matched exit session
@@ -463,36 +718,58 @@
     $('#exitSessionPanel').html(`
       ${matchBanner}
       ${photosHtml}
-      <div class="border rounded p-3 mb-3 bg-light">
-        <div class="d-flex justify-content-between align-items-center mb-2">
-          <span class="plate-badge">${sessionPlate}</span>
-          <span class="badge ${isPaid ? 'bg-success' : 'bg-warning text-dark'}">Payment: ${s.payment_status.toUpperCase()}</span>
+      <div class="border rounded-3 p-3 mb-3 bg-white shadow-sm">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-2 border-bottom">
+          <span class="plate-badge">${window.spEscapeHtml(sessionPlate)}</span>
+          <span class="badge rounded-pill px-3 py-2 ${isPaid ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-warning-subtle text-warning-emphasis border border-warning-subtle'}">
+            <i class="bi ${isPaid ? 'bi-check-circle-fill' : 'bi-clock-fill'} me-1"></i>${s.payment_status.toUpperCase()}
+          </span>
         </div>
-        <div class="row small g-1">
-          <div class="col-6">Ticket: <strong>${s.ticket_number}</strong></div>
-          <div class="col-6">Category: <strong>${s.category.name}</strong></div>
-          <div class="col-6">Entry Time: <strong>${s.entry_time ? new Date(s.entry_time).toLocaleString() : '-'}</strong></div>
-          <div class="col-6">Entry Rate (Locked): <strong>${Number(b.entry_hourly_rate).toLocaleString()} TZS/hr</strong></div>
-          <div class="col-12">Duration: <strong>${b.duration_formatted || (b.duration_minutes + ' min')} &rarr; ${b.billable_hours} billable hour${b.billable_hours > 1 ? 's' : ''}</strong></div>
+        <div class="row small g-2 mb-3">
+          <div class="col-6">
+            <div class="text-muted" style="font-size:.73rem;">TICKET</div>
+            <div class="fw-bold font-monospace text-dark">${window.spEscapeHtml(s.ticket_number)}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted" style="font-size:.73rem;">CATEGORY</div>
+            <div class="fw-bold text-dark">${window.spEscapeHtml(s.category.name)}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted" style="font-size:.73rem;">ENTRY TIME</div>
+            <div class="fw-semibold text-dark">${s.entry_time ? new Date(s.entry_time).toLocaleString() : '-'}</div>
+          </div>
+          <div class="col-6">
+            <div class="text-muted" style="font-size:.73rem;">LOCKED RATE</div>
+            <div class="fw-semibold text-dark">${Number(b.entry_hourly_rate).toLocaleString()} TZS/hr</div>
+          </div>
+          <div class="col-12">
+            <div class="text-muted" style="font-size:.73rem;">PARKING DURATION</div>
+            <div class="fw-semibold text-dark">${window.spEscapeHtml(b.duration_formatted || (b.duration_minutes + ' min'))} &rarr; <span class="text-primary">${b.billable_hours} billable hour${b.billable_hours > 1 ? 's' : ''}</span></div>
+          </div>
         </div>
-        <div class="fs-4 fw-bold text-primary mt-2">Amount Due: ${Number(b.total_amount).toLocaleString()} TZS</div>
+        <div class="d-flex justify-content-between align-items-center rounded-3 px-3 py-2" style="background:#f0f9ff;border:1px solid #bae6fd;">
+          <span class="small fw-bold text-uppercase text-muted">Amount Due</span>
+          <span class="fs-4 fw-extrabold text-primary mb-0">${Number(b.total_amount).toLocaleString()} <span class="fs-6 fw-semibold">TZS</span></span>
+        </div>
       </div>
       <div id="exitActionAlert"></div>
       <div class="row g-2 mb-3 ${isPaid ? 'd-none' : ''}">
-        <div class="col-md-6">
+        <div class="col-12 col-sm-6">
+          <label class="form-label small fw-semibold text-muted mb-1"><i class="bi bi-cash-coin text-success me-1"></i>Cash Payment (TZS)</label>
           <div class="input-group input-group-sm">
-            <input type="number" id="cashTendered" class="form-control" value="${b.total_amount}" placeholder="Cash collected">
-            <button type="button" class="btn btn-success" id="btnPayCash">Record Cash</button>
+            <input type="number" id="cashTendered" class="form-control fw-semibold" value="${b.total_amount}" placeholder="Cash collected">
+            <button type="button" class="btn btn-success fw-semibold px-3" id="btnPayCash">Record Cash</button>
           </div>
         </div>
-        <div class="col-md-6">
+        <div class="col-12 col-sm-6">
+          <label class="form-label small fw-semibold text-muted mb-1"><i class="bi bi-phone text-primary me-1"></i>Mobile Money (Snippe)</label>
           <div class="input-group input-group-sm">
-            <input type="text" id="momoPhone" class="form-control" placeholder="+2557... (Snippe)">
-            <button type="button" class="btn btn-outline-primary" id="btnPaySnippe">Send Snippe</button>
+            <input type="text" id="momoPhone" class="form-control" placeholder="+2557...">
+            <button type="button" class="btn btn-outline-primary fw-semibold px-3" id="btnPaySnippe">Send</button>
           </div>
         </div>
       </div>
-      <button type="button" class="btn btn-sky w-100 py-2" id="btnCompleteCheckout" ${isPaid ? '' : 'disabled'}>
+      <button type="button" class="btn btn-sky w-100 py-2 fw-semibold rounded-3" id="btnCompleteCheckout" ${isPaid ? '' : 'disabled'}>
         <i class="bi bi-check2-all me-1"></i>Complete Checkout &amp; Issue Receipt
       </button>
     `);
@@ -524,8 +801,9 @@
       : '<span class="badge bg-success">High Confidence</span>';
     $('#anprMeta').html(`OCR (${currentMode.toUpperCase()}): <strong>${s.raw_ocr_text || 'Not Detected'}</strong> (${s.confidence ?? '-'}%) ${badge}`);
 
-    if (cameraSource === 'ip' && s.snapshot_path) {
+    if (cameraSource === 'registered' && s.snapshot_path) {
       $('#ipSnapshotPreview').attr('src', '/storage/' + s.snapshot_path).removeClass('d-none');
+      $('#camIdlePlaceholder').addClass('d-none');
     }
 
     if (currentMode === 'entry') {
@@ -551,34 +829,34 @@
     }
   }
 
-  // Scan from external IP / CCTV (RTSP / HTTP) camera
-  function scanFromIpStream(fromAutoScan) {
+  // Scan from Registered Entry / Exit Gate Camera (server resolves RTSP/HTTP URL securely)
+  function scanFromRegisteredCamera(fromAutoScan) {
     if (inFlight) return;
-    const url = ($('#ipCameraUrlInput').val() || '').trim();
-    if (!url) {
+    const cameraId = ($('#registeredCameraSelect').val() || '').trim();
+    if (!cameraId) {
       if (fromAutoScan) stopAutoScan();
-      $('#scanStatus').text('Enter an RTSP or HTTP camera URL first');
+      $('#scanStatus').text('No registered camera selected — switch to Device Cam');
       return;
     }
     inFlight = true;
-    $('#scanStatus').text('Capturing CCTV frame (' + currentMode.toUpperCase() + ')...');
+    $('#scanStatus').text('Capturing registered gate camera (' + currentMode.toUpperCase() + ')...');
     $.ajax({
       url: '{{ route("gate.anpr.stream") }}',
       type: 'POST',
       data: {
-        stream_url: url,
+        camera_id: cameraId,
         location_id: $('#sharedLocationId').val(),
         gate_type: currentMode
       },
       success: res => handleScanSuccess(res.scan, fromAutoScan),
       error: xhr => {
         const err = (xhr.responseJSON && (xhr.responseJSON.error || xhr.responseJSON.message)) || ('HTTP ' + xhr.status);
-        $('#scanStatus').text('CCTV error: ' + err);
+        $('#scanStatus').text('Camera error: ' + err);
       },
       complete: () => {
         inFlight = false;
-        if ($('#chkAutoScan').is(':checked') && cameraSource === 'ip') {
-          timer = setTimeout(() => scanFromIpStream(true), 2200);
+        if ($('#chkAutoScan').is(':checked') && cameraSource === 'registered') {
+          timer = setTimeout(() => scanFromRegisteredCamera(true), 2200);
         }
       }
     });
@@ -671,6 +949,8 @@
       $('#cameraSecurityNotice').addClass('d-none');
       const v = document.getElementById('gateVideo');
       v.srcObject = s;
+      $('#camIdlePlaceholder').addClass('d-none');
+      $('#gateVideo, #gateReticle').removeClass('d-none');
       $('#btnStartCam').addClass('d-none');
       $('#btnStopCam').removeClass('d-none');
       $('#gateReticle').css('border-color', '#38bdf8');
@@ -709,12 +989,14 @@
     document.getElementById('gateVideo').srcObject = null;
     $('#btnStopCam').addClass('d-none');
     $('#btnStartCam').removeClass('d-none');
+    $('#gateVideo, #gateReticle').addClass('d-none');
+    $('#camIdlePlaceholder').removeClass('d-none');
     $('#scanStatus').text('Camera stopped');
   });
 
   $('#btnCaptureScan').on('click', function(){
-    if (cameraSource === 'ip') {
-      scanFromIpStream(false);
+    if (cameraSource === 'registered') {
+      scanFromRegisteredCamera(false);
       return;
     }
     if (!stream) startCamera(() => setTimeout(() => captureFromVideo(false), 400));
@@ -725,15 +1007,15 @@
     clearTimeout(timer);
     syncAutoScanUi(enabled);
     if (enabled) {
-      if (cameraSource === 'ip') {
-        scanFromIpStream(true);
+      if (cameraSource === 'registered') {
+        scanFromRegisteredCamera(true);
       } else if (!stream) {
         startCamera(() => setTimeout(() => captureFromVideo(true), 600));
       } else {
         captureFromVideo(true);
       }
     } else {
-      $('#scanStatus').text(stream || cameraSource === 'ip' ? 'Auto-Scan paused' : 'Ready');
+      $('#scanStatus').text(stream || cameraSource === 'registered' ? 'Auto-Scan paused' : 'Ready');
     }
   }
 
@@ -744,9 +1026,23 @@
   $('#chkAutoScan').on('change', function(){
     setAutoScan(this.checked);
   });
-  $('#btnUploadAnpr').on('click', function(){
-    const f = document.getElementById('manualAnprFile').files[0];
-    if (f) sendFrame(f, false);
+  $('#manualAnprFile').on('change', function(){
+    const f = this.files && this.files[0];
+    if (f) {
+      sendFrame(f, false);
+      this.value = '';
+    }
+  });
+
+  // Entry Category Chips & Clear Plate Button
+  $(document).on('click', '.cat-chip', function () {
+    const id = $(this).data('cat-id');
+    $('#entryCategoryInput').val(String(id));
+    $('.cat-chip').removeClass('active');
+    $(this).addClass('active');
+  });
+  $('#btnClearEntryPlate').on('click', function () {
+    $('#entryPlateInput').val('').trigger('focus');
   });
 
   // Entry Submit
@@ -763,7 +1059,10 @@
           'Vehicle Checked In',
           `Session <strong>${res.session.ticket_number}</strong> started for <strong>${res.session.vehicle.plate_number_raw}</strong>.<br>Locked rate: <strong>${Number(res.session.entry_hourly_rate).toLocaleString()} TZS/hr</strong>`
         );
-        $('#entryForm')[0].reset(); syncLocation(); $('#entryScanId').val(''); $('#anprMeta').empty();
+        const keptCat = $('#entryCategoryInput').val();
+        $('#entryForm')[0].reset();
+        $('#entryCategoryInput').val(keptCat);
+        syncLocation(); $('#entryScanId').val(''); $('#anprMeta').empty();
       },
       error: function(xhr) {
         const msg = (xhr.responseJSON && (xhr.responseJSON.message || xhr.responseJSON.error)) || 'Entry failed.';
@@ -806,7 +1105,18 @@
     $.post(`/gate/exit/${activeSessionId}/checkout`, { exit_anpr_scan_id: exitScanId })
       .done(res => {
         const pdfLink = res.receipt ? `<div class="mt-2"><a class="btn btn-sm btn-outline-primary" href="/receipts/${res.receipt.id}/pdf"><i class="bi bi-file-earmark-pdf me-1"></i>Download Receipt PDF</a></div>` : '';
-        $('#exitSessionPanel').html(`<div class="text-center text-muted py-4 small"><i class="bi bi-upc-scan fs-2 text-primary opacity-50 d-block mb-2"></i>Scan or enter a plate to check match &amp; checkout.${pdfLink}</div>`);
+        $('#exitSessionPanel').html(`
+          <div class="exit-empty-box d-flex flex-wrap align-items-center justify-content-between gap-2 small">
+            <div class="d-flex align-items-center gap-3">
+              <span class="scan-icon-box flex-shrink-0" style="width:42px;height:42px;font-size:1.2rem;"><i class="bi bi-check2-circle"></i></span>
+              <div>
+                <div class="fw-bold text-dark">Checkout Completed</div>
+                <div class="text-muted">Ready for the next vehicle.</div>
+              </div>
+            </div>
+            ${pdfLink}
+          </div>
+        `);
         window.spSwalSuccess('', 'Checkout Completed', `Vehicle checked out successfully!${pdfLink}`);
         $('#exitPlateInput').val(''); $('#anprMeta').empty(); lastScannedPlate = null; exitScanId = null;
         loadActiveInsideVehicles();

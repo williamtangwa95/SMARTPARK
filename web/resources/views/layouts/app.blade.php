@@ -122,75 +122,153 @@
     .dt-container .pagination { margin-bottom: 0; }
     .dt-container .page-link { font-size: 0.8rem; padding: 0.3rem 0.6rem; color: #0284c7; }
     .dt-container .page-item.active .page-link { background-color: #0284c7; border-color: #0284c7; color: #fff; }
+    /* Left Sidebar Layout Mode */
+    .sp-sidebar-shell { display: flex; min-height: 100vh; }
+    .sp-sidebar {
+      width: 252px;
+      flex-shrink: 0;
+      background: #ffffff;
+      border-top: 3px solid var(--sp-sky);
+      border-right: 1px solid #e2e8f0;
+      box-shadow: 4px 0 16px rgba(15, 23, 42, 0.04);
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 1030;
+      display: flex;
+      flex-direction: column;
+      padding: 1rem 0.85rem;
+    }
+    .sp-sidebar .nav-link,
+    .sp-offcanvas-nav .nav-link {
+      color: #475569;
+      font-weight: 600;
+      font-size: 0.9rem;
+      padding: 0.6rem 0.9rem;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      transition: all 0.16s ease;
+    }
+    .sp-sidebar .nav-link:hover,
+    .sp-offcanvas-nav .nav-link:hover {
+      background-color: var(--sp-sky-soft);
+      color: var(--sp-sky-dark);
+    }
+    .sp-sidebar .nav-link.active,
+    .sp-offcanvas-nav .nav-link.active {
+      background: #0284c7;
+      color: #ffffff !important;
+      box-shadow: 0 3px 10px rgba(2, 132, 199, 0.25);
+    }
+    .sp-sidebar-main {
+      flex: 1 1 auto;
+      min-width: 0;
+      margin-left: 252px;
+    }
+    .sp-sidebar .sp-user-pill { border-radius: 12px; padding: 0.45rem 0.7rem; }
+    .sp-sidebar .sp-user-pill::after { margin-left: auto; }
+    @media (max-width: 991.98px) {
+      .sp-sidebar-main { margin-left: 0; }
+    }
   </style>
 </head>
 <body>
-@auth
-<nav class="navbar navbar-expand-lg sp-nav sticky-top">
-  <div class="container-fluid px-3 px-lg-4">
-    <a class="navbar-brand d-flex align-items-center py-0 me-1" href="{{ route('dashboard') }}">
-      <img src="{{ asset('images/smartpark-logo.png') }}" alt="SmartPark" style="height: 36px; width: auto;">
-    </a>
-    <span class="sp-nav-divider d-none d-lg-inline-block"></span>
-    <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#spNavbar">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse mt-2 mt-lg-0" id="spNavbar">
-      <ul class="navbar-nav me-auto gap-1">
-        <li class="nav-item"><a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a></li>
-        @if(auth()->user()->can('register vehicle entry') || auth()->user()->can('process vehicle exit'))
-        <li class="nav-item"><a class="nav-link {{ request()->routeIs('gate.*') ? 'active' : '' }}" href="{{ route('gate.scan') }}"><i class="bi bi-upc-scan"></i><span>Scan</span></a></li>
-        @endif
-        <li class="nav-item"><a class="nav-link {{ request()->routeIs('locations.*') ? 'active' : '' }}" href="{{ route('locations.index') }}"><i class="bi bi-geo-alt"></i><span>Locations</span></a></li>
-        @if(auth()->user()->isSuperAdmin())
-        <li class="nav-item"><a class="nav-link {{ request()->routeIs('cameras.*') ? 'active' : '' }}" href="{{ route('cameras.index') }}"><i class="bi bi-camera-video"></i><span>Cameras</span></a></li>
-        @endif
-        @if(auth()->user()->can('manage rates') || auth()->user()->can('manage vehicle categories'))
-        <li class="nav-item"><a class="nav-link {{ request()->routeIs('catalog.*') ? 'active' : '' }}" href="{{ route('catalog.index') }}"><i class="bi bi-sliders"></i><span>Rates &amp; Capacity</span></a></li>
-        @endif
-        @if(auth()->user()->can('manage attendants') || auth()->user()->can('manage managers'))
-        <li class="nav-item"><a class="nav-link {{ request()->routeIs('staff.*') ? 'active' : '' }}" href="{{ route('staff.index') }}"><i class="bi bi-people"></i><span>Staff</span></a></li>
-        @endif
-        @if(auth()->user()->can('view location reports') || auth()->user()->can('view consolidated reports'))
-        <li class="nav-item"><a class="nav-link {{ request()->routeIs('reports.*') ? 'active' : '' }}" href="{{ route('reports.index') }}"><i class="bi bi-file-earmark-bar-graph"></i><span>Reports</span></a></li>
-        @endif
+@php
+  $navLayout = \App\Models\SystemSetting::getValue('navigation_layout', 'top');
+  $isSidebarLayout = auth()->check() && $navLayout === 'sidebar';
+@endphp
+
+@if($isSidebarLayout)
+  <!-- Mobile Top Bar for Sidebar Layout -->
+  <nav class="navbar sp-nav sticky-top d-lg-none px-3">
+    <div class="d-flex align-items-center justify-content-between w-100">
+      <a class="navbar-brand d-flex align-items-center py-0" href="{{ route('dashboard') }}">
+        <img src="{{ asset('images/smartpark-logo.png') }}" alt="SmartPark" style="height: 32px; width: auto;">
+      </a>
+      <button class="btn btn-outline-secondary btn-sm border-0" type="button" data-bs-toggle="offcanvas" data-bs-target="#spSidebarOffcanvas" aria-label="Open menu">
+        <i class="bi bi-list fs-4"></i>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Mobile Offcanvas Drawer -->
+  <div class="offcanvas offcanvas-start d-lg-none" tabindex="-1" id="spSidebarOffcanvas" style="width: 270px;">
+    <div class="offcanvas-header border-bottom">
+      <a class="navbar-brand d-flex align-items-center py-0" href="{{ route('dashboard') }}">
+        <img src="{{ asset('images/smartpark-logo.png') }}" alt="SmartPark" style="height: 32px; width: auto;">
+      </a>
+      <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body d-flex flex-column justify-content-between sp-offcanvas-nav">
+      <ul class="nav flex-column gap-1">
+        @include('layouts.partials.nav-items')
       </ul>
-      <div class="dropdown mt-2 mt-lg-0">
-        <a href="#" class="sp-user-pill d-inline-flex align-items-center gap-2 text-decoration-none text-dark dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-          <span class="sp-user-avatar">
-            {{ collect(explode(' ', trim(auth()->user()->name)))->filter()->map(fn($p) => strtoupper(substr($p, 0, 1)))->take(2)->implode('') ?: 'U' }}
-          </span>
-          <div class="text-start small lh-sm pe-1">
-            <div class="fw-semibold">{{ auth()->user()->name }}</div>
-            <div class="text-muted" style="font-size:.72rem;">{{ auth()->user()->getRoleNames()->first() }}</div>
-          </div>
-        </a>
-        <ul class="dropdown-menu dropdown-menu-end sp-user-menu mt-2">
-          <li><a class="dropdown-item small py-2" href="{{ route('profile.show') }}"><i class="bi bi-person-circle me-2 text-primary"></i>My Profile</a></li>
-          <li><a class="dropdown-item small py-2" href="{{ route('profile.show') }}#password-section"><i class="bi bi-shield-lock me-2 text-primary"></i>Change Password</a></li>
-          <li><hr class="dropdown-divider my-1"></li>
-          <li>
-            <form method="POST" action="{{ route('logout') }}">
-              @csrf
-              <button type="submit" class="dropdown-item small py-2 text-danger"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</button>
-            </form>
-          </li>
-        </ul>
+      <div class="pt-3 border-top">
+        @include('layouts.partials.user-menu', ['navLayout' => $navLayout, 'dropup' => true])
       </div>
     </div>
   </div>
-</nav>
-@endauth
 
-<main class="container-fluid px-3 px-lg-4 py-4">
-  @if($errors->any())
-    <div class="alert alert-danger alert-dismissible fade show">
-      <ul class="mb-0">@foreach($errors->all() as $err)<li>{{ $err }}</li>@endforeach</ul>
-      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  <!-- Desktop Fixed Left Sidebar -->
+  <div class="sp-sidebar-shell">
+    <aside class="sp-sidebar d-none d-lg-flex">
+      <a class="d-flex align-items-center px-2 pb-3 mb-3 border-bottom text-decoration-none" href="{{ route('dashboard') }}">
+        <img src="{{ asset('images/smartpark-logo.png') }}" alt="SmartPark" style="height: 36px; width: auto;">
+      </a>
+      <ul class="nav flex-column gap-1 flex-grow-1 overflow-auto">
+        @include('layouts.partials.nav-items')
+      </ul>
+      <div class="pt-3 mt-2 border-top">
+        @include('layouts.partials.user-menu', ['navLayout' => $navLayout, 'dropup' => true])
+      </div>
+    </aside>
+
+    <div class="sp-sidebar-main">
+      <main class="container-fluid px-3 px-lg-4 py-4">
+        @if($errors->any())
+          <div class="alert alert-danger alert-dismissible fade show">
+            <ul class="mb-0">@foreach($errors->all() as $err)<li>{{ $err }}</li>@endforeach</ul>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        @endif
+        @yield('content')
+      </main>
     </div>
-  @endif
-  @yield('content')
-</main>
+  </div>
+@else
+  @auth
+  <nav class="navbar navbar-expand-lg sp-nav sticky-top">
+    <div class="container-fluid px-3 px-lg-4">
+      <a class="navbar-brand d-flex align-items-center py-0 me-1" href="{{ route('dashboard') }}">
+        <img src="{{ asset('images/smartpark-logo.png') }}" alt="SmartPark" style="height: 36px; width: auto;">
+      </a>
+      <span class="sp-nav-divider d-none d-lg-inline-block"></span>
+      <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#spNavbar">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse mt-2 mt-lg-0" id="spNavbar">
+        <ul class="navbar-nav me-auto gap-1">
+          @include('layouts.partials.nav-items')
+        </ul>
+        @include('layouts.partials.user-menu', ['navLayout' => $navLayout, 'dropup' => false])
+      </div>
+    </div>
+  </nav>
+  @endauth
+
+  <main class="container-fluid px-3 px-lg-4 py-4">
+    @if($errors->any())
+      <div class="alert alert-danger alert-dismissible fade show">
+        <ul class="mb-0">@foreach($errors->all() as $err)<li>{{ $err }}</li>@endforeach</ul>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    @endif
+    @yield('content')
+  </main>
+@endif
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
@@ -241,6 +319,16 @@
       + `<span class="plate-badge">${esc}</span>`
       + `<button type="button" class="btn-copy-plate" data-plate="${esc}" title="Copy plate number" aria-label="Copy plate ${esc}"><i class="bi bi-clipboard"></i></button>`
       + `</div>`;
+  };
+
+  window.spSnColumn = function () {
+    return {
+      data: null,
+      orderable: false,
+      searchable: false,
+      className: 'small text-muted text-nowrap',
+      render: (_, __, ___, meta) => meta.settings._iDisplayStart + meta.row + 1
+    };
   };
 
   window.spDataTableDefaults = function (overrides = {}) {

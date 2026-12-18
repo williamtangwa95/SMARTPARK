@@ -164,6 +164,7 @@
           <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
               <tr>
+                <th style="width: 48px;">#</th>
                 @if($isSuperAdmin)<th>Business</th>@endif
                 <th>Branch</th>
                 <th>Vehicle Category</th>
@@ -173,6 +174,7 @@
             <tbody id="ratesTableBody">
               @forelse($rates as $idx => $r)
               <tr data-branch-id="{{ $r->location_id }}">
+                <td class="small text-muted">{{ $idx + 1 }}</td>
                 @if($isSuperAdmin)<td class="small text-muted">{{ $r->business?->name }}</td>@endif
                 <td class="fw-semibold">{{ $r->location?->name }}</td>
                 <td><span class="badge bg-info-subtle text-dark fw-semibold px-2 py-1">{{ $r->category?->name }}</span></td>
@@ -231,6 +233,7 @@
           <table class="table table-hover align-middle mb-0">
             <thead class="table-light">
               <tr>
+                <th style="width: 48px;">#</th>
                 @if($isSuperAdmin)<th>Business</th>@endif
                 <th>Branch</th>
                 <th>Vehicle Category</th>
@@ -240,6 +243,7 @@
             <tbody id="capacityTableBody">
               @forelse($capacities as $idx => $cap)
               <tr data-branch-id="{{ $cap->location_id }}">
+                <td class="small text-muted">{{ $idx + 1 }}</td>
                 @if($isSuperAdmin)<td class="small text-muted">{{ $cap->business?->name }}</td>@endif
                 <td class="fw-semibold">{{ $cap->location?->name }}</td>
                 <td><span class="badge bg-info-subtle text-dark fw-semibold px-2 py-1">{{ $cap->category?->name }}</span></td>
@@ -300,6 +304,7 @@
         <table id="dtCatalogCategories" class="table table-hover align-middle mb-0 w-100">
           <thead class="table-light">
             <tr>
+              <th style="width: 48px;">#</th>
               <th>Category Name</th>
               <th>Description</th>
               @if($isSuperAdmin)<th>Business</th>@endif
@@ -309,6 +314,7 @@
           <tbody>
             @forelse($categories as $c)
             <tr>
+              <td class="small text-muted">{{ $loop->iteration }}</td>
               <td class="fw-semibold">{{ $c->name }}</td>
               <td class="small text-muted">{{ $c->description ?: '—' }}</td>
               @if($isSuperAdmin)<td class="small text-muted">{{ $c->business?->name }}</td>@endif
@@ -336,58 +342,65 @@
 
     <!-- ==================== TAB 4: VEHICLE BRANDS ==================== -->
     <div class="tab-pane fade" id="tab-brands" role="tabpanel">
-      <div class="row g-2 align-items-end mb-4 p-3 rounded bg-light border">
-        <div class="col-lg-7">
-          <form method="POST" action="{{ route('catalog.brands.store') }}" class="row g-2 align-items-end">
-            @csrf
-            @if($isSuperAdmin && $businesses->count() > 1)
-              <div class="col-sm-4">
-                <label class="form-label small fw-semibold mb-1">Business</label>
-                <select name="business_id" class="form-select form-select-sm">
-                  @foreach($businesses as $biz)<option value="{{ $biz->id }}">{{ $biz->name }}</option>@endforeach
-                </select>
-              </div>
-            @endif
-            <div class="col-sm-6">
-              <label class="form-label small fw-semibold mb-1">Add New Vehicle Brand</label>
-              <input name="name" class="form-control form-control-sm" placeholder="e.g., Toyota, Nissan, Boxer" required>
-            </div>
-            <div class="col-sm-4 col-md-3">
-              <button class="btn btn-sky btn-sm w-100"><i class="bi bi-plus-circle me-1"></i>Add Brand</button>
-            </div>
-          </form>
-        </div>
-        <div class="col-lg-5">
-          <label class="form-label small fw-semibold mb-1">Search Brands</label>
-          <div class="input-group input-group-sm">
-            <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
-            <input type="text" id="brandSearchInput" class="form-control" placeholder="Filter {{ $brands->count() }} brands...">
+      <form method="POST" action="{{ route('catalog.brands.store') }}" class="row g-2 align-items-end mb-4 p-3 rounded bg-light border">
+        @csrf
+        @if($isSuperAdmin && $businesses->count() > 1)
+          <div class="col-md-3">
+            <label class="form-label small fw-semibold mb-1">Business</label>
+            <select name="business_id" class="form-select form-select-sm">
+              @foreach($businesses as $biz)<option value="{{ $biz->id }}">{{ $biz->name }}</option>@endforeach
+            </select>
           </div>
+        @endif
+        <div class="col-md-5">
+          <label class="form-label small fw-semibold mb-1">Add New Vehicle Brand</label>
+          <input name="name" class="form-control form-control-sm" placeholder="e.g., Toyota, Nissan, Boxer" required>
         </div>
-      </div>
+        <div class="col-md-3">
+          <button class="btn btn-sky btn-sm w-100"><i class="bi bi-plus-circle me-1"></i>Add Brand</button>
+        </div>
+      </form>
 
-      <div class="row g-2" id="brandGrid">
-        @forelse($brands as $b)
-        <div class="col-6 col-sm-4 col-md-3 col-xl-2 brand-item" data-brand-name="{{ strtolower($b->name) }}">
-          <div class="brand-chip">
-            <span class="small fw-semibold text-truncate" title="{{ $b->name }}">{{ $b->name }}</span>
-            <span class="d-inline-flex align-items-center gap-2 ms-2 flex-shrink-0">
-              <button type="button" class="btn btn-link text-primary p-0 lh-1 btn-edit-brand"
-                      data-url="{{ route('catalog.brands.update', $b) }}"
-                      data-name="{{ $b->name }}" title="Edit brand">
-                <i class="bi bi-pencil" style="font-size:.8rem;"></i>
-              </button>
-              <button type="button" class="btn btn-link text-danger p-0 lh-1 btn-delete-catalog"
-                      data-url="{{ route('catalog.brands.destroy', $b) }}"
-                      data-label="brand '{{ $b->name }}'" title="Delete brand">
-                <i class="bi bi-x-lg" style="font-size:.8rem;"></i>
-              </button>
-            </span>
-          </div>
-        </div>
-        @empty
-        <div class="col-12 text-center text-muted py-4">No vehicle brands added yet.</div>
-        @endforelse
+      <div class="table-responsive">
+        <table id="dtCatalogBrands" class="table table-hover align-middle mb-0 w-100">
+          <thead class="table-light">
+            <tr>
+              <th style="width: 60px;">#</th>
+              <th>Brand Name</th>
+              @if($isSuperAdmin)<th>Business</th>@endif
+              <th>Status</th>
+              <th class="text-end" style="width: 150px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @forelse($brands as $idx => $b)
+            <tr>
+              <td class="small text-muted">{{ $idx + 1 }}</td>
+              <td class="fw-semibold">{{ $b->name }}</td>
+              @if($isSuperAdmin)<td class="small text-muted">{{ $b->business?->name }}</td>@endif
+              <td>
+                <span class="badge rounded-pill {{ $b->is_active ? 'bg-success-subtle text-success border border-success-subtle' : 'bg-secondary-subtle text-secondary' }}">
+                  {{ $b->is_active ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+              <td class="text-end text-nowrap">
+                <button type="button" class="btn btn-outline-primary btn-sm btn-edit-brand"
+                        data-url="{{ route('catalog.brands.update', $b) }}"
+                        data-name="{{ $b->name }}">
+                  <i class="bi bi-pencil-square me-1"></i>Edit
+                </button>
+                <button type="button" class="btn btn-outline-danger btn-sm btn-delete-catalog ms-1"
+                        data-url="{{ route('catalog.brands.destroy', $b) }}"
+                        data-label="brand '{{ $b->name }}'" title="Delete brand">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+            @empty
+            <tr><td colspan="{{ $isSuperAdmin ? 5 : 4 }}" class="text-center text-muted py-4">No vehicle brands added yet.</td></tr>
+            @endforelse
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
