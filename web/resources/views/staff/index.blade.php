@@ -129,7 +129,7 @@
             </select>
           </div>
         </div>
-        <div>
+        <div id="editStaffLocationsWrap">
           <label class="form-label small fw-semibold">Assigned Branches *</label>
           <div class="border rounded p-2 bg-light" style="max-height:150px;overflow-y:auto;">
             @foreach($locations as $loc)
@@ -179,6 +179,7 @@
           <div class="col-md-6">
             <label class="form-label small fw-semibold">Role *</label>
             <select name="role" id="editStaffRole" class="form-select">
+              @if($isSuperAdmin)<option value="Business Owner">Business Owner</option>@endif
               @can('manage managers')<option value="Location Manager">Location Manager</option>@endcan
               <option value="Parking Attendant">Parking Attendant</option>
             </select>
@@ -200,7 +201,7 @@
             </button>
           </div>
         </div>
-        <div>
+        <div id="editStaffLocationsWrap">
           <label class="form-label small fw-semibold">Assigned Branches *</label>
           <div class="border rounded p-2 bg-light" style="max-height:150px;overflow-y:auto;">
             @foreach($locations as $loc)
@@ -372,17 +373,19 @@
             data-business="${esc(row.business_name || '—')}" data-active="${row.is_active ? 'Active' : 'Inactive'}"
             data-joined="${esc(row.created_at || '—')}" data-branches='${branchesJson}' title="View staff details">
             <i class="bi bi-eye"></i></button>`;
+          if (row.can_reset_pw) {
+            html += `<button type="button" class="btn btn-outline-warning btn-sm btn-reset-staff-pw ms-1"
+              data-url="${esc(row.reset_url)}" data-name="${esc(row.name)}" title="Reset password to default">
+              <i class="bi bi-key-fill"></i></button>`;
+          }
           if (row.can_edit) {
-            if (row.can_reset_pw) {
-              html += `<button type="button" class="btn btn-outline-warning btn-sm btn-reset-staff-pw ms-1"
-                data-url="${esc(row.reset_url)}" data-name="${esc(row.name)}" title="Reset password to default">
-                <i class="bi bi-key-fill"></i></button>`;
-            }
             html += `<button type="button" class="btn btn-outline-primary btn-sm btn-edit-staff ms-1"
               data-url="${esc(row.update_url)}" data-name="${esc(row.name)}" data-email="${esc(row.email)}"
               data-phone="${esc(row.phone || '')}" data-role="${esc(row.role)}" data-active="${row.is_active ? '1' : '0'}"
               data-locations='${locIdsJson}' title="Edit staff">
               <i class="bi bi-pencil-square"></i></button>`;
+          }
+          if (row.can_delete) {
             html += `<button type="button" class="btn btn-outline-danger btn-sm btn-delete-staff ms-1"
               data-url="${esc(row.delete_url)}" data-name="${esc(row.name)}" title="Delete staff">
               <i class="bi bi-trash"></i></button>`;
@@ -437,6 +440,12 @@
     setTimeout(() => $('#resetStaffIdentifier').trigger('focus'), 300);
   });
 
+  function toggleEditBranchesByRole() {
+    const isOwner = $('#editStaffRole').val() === 'Business Owner';
+    $('#editStaffLocationsWrap').toggleClass('d-none', isOwner);
+  }
+  $('#editStaffRole').on('change', toggleEditBranchesByRole);
+
   $(document).on('click', '.btn-edit-staff', function(){
     const $btn = $(this);
     $('#editStaffForm').attr('action', $btn.data('url'));
@@ -446,6 +455,7 @@
     $('#editStaffRole').val($btn.data('role') || 'Parking Attendant');
     $('#editStaffActive').val(String($btn.data('active') ?? '1'));
     $('#editStaffPassword').val('');
+    toggleEditBranchesByRole();
 
     const assigned = ($btn.data('locations') || []).map(Number);
     $('.edit-staff-loc-chk').each(function(){

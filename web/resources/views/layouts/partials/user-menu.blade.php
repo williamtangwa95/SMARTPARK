@@ -20,17 +20,7 @@
     @endif
     <li><a class="dropdown-item small py-2" href="{{ route('profile.show') }}#password-section"><i class="bi bi-shield-lock me-2 text-primary"></i>Change Password</a></li>
     @if(auth()->user()->isSuperAdmin())
-    <li><hr class="dropdown-divider my-1"></li>
-    <li>
-      <form method="POST" action="{{ route('settings.navigation-layout') }}">
-        @csrf
-        <input type="hidden" name="layout" value="{{ $nextNavLayout }}">
-        <button type="submit" class="dropdown-item small py-2 text-primary fw-semibold">
-          <i class="bi {{ $nextNavLayout === 'sidebar' ? 'bi-layout-sidebar' : 'bi-layout-navbar' }} me-2"></i>
-          {{ $nextNavLayout === 'sidebar' ? 'Switch to Left Sidebar' : 'Switch to Top Navbar' }}
-        </button>
-      </form>
-    </li>
+    <li><a class="dropdown-item small py-2" href="{{ route('settings.index') }}"><i class="bi bi-gear me-2 text-primary"></i>System Settings</a></li>
     @endif
     <li><hr class="dropdown-divider my-1"></li>
     <li>

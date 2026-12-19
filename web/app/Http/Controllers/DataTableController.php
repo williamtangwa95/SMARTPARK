@@ -384,11 +384,16 @@ class DataTableController extends Controller
         abort_unless($actor->can('manage attendants') || $actor->can('manage managers'), 403);
 
         $isSuperAdmin = $actor->isSuperAdmin();
+        $accessibleLocationIds = $actor->accessibleLocationIds()->all();
         [$draw, $start, $length, $search, $orderColIdx, $orderDir] = $this->paginationParams($request);
 
         $baseQuery = User::query()
             ->when(! $isSuperAdmin, fn ($q) => $q->where('business_id', $actor->business_id))
-            ->when($isSuperAdmin, fn ($q) => $q->whereNotNull('business_id'));
+            ->when($isSuperAdmin, fn ($q) => $q->whereNotNull('business_id'))
+            ->when($actor->isLocationManager(), fn ($q) => $q->whereHas(
+                'assignedLocations',
+                fn ($lq) => $lq->whereIn('parking_locations.id', $accessibleLocationIds ?: [-1])
+            ));
 
         $recordsTotal = (clone $baseQuery)->count();
 
@@ -424,10 +429,14 @@ class DataTableController extends Controller
             ->map(function (User $s) use ($actor, $isSuperAdmin) {
                 $role = $s->getRoleNames()->first() ?? 'User';
                 $isManagedRole = in_array($role, ['Location Manager', 'Parking Attendant'], true);
-                $canEdit = $isManagedRole
-                    && $s->id !== $actor->id
-                    && ($role === 'Location Manager' ? $actor->can('manage managers') : $actor->can('manage attendants'));
-                $canResetPw = ($isSuperAdmin || $actor->isBusinessOwner()) && $s->id !== $actor->id && ! $s->isSuperAdmin();
+                $isOwnerRow = $role === 'Business Owner';
+                $canEdit = $s->id !== $actor->id
+                    && (($isSuperAdmin && ($isManagedRole || $isOwnerRow)) || ($actor->isBusinessOwner() && $isManagedRole));
+                $canDelete = $s->id !== $actor->id
+                    && ($isSuperAdmin || $actor->isBusinessOwner())
+                    && $isManagedRole;
+                $canResetPw = $s->id !== $actor->id
+                    && (($isSuperAdmin && ($isManagedRole || $isOwnerRow)) || ($actor->isBusinessOwner() && $isManagedRole));
 
                 return [
                     'id' => $s->id,
@@ -441,6 +450,7 @@ class DataTableController extends Controller
                     'location_names' => $s->assignedLocations->pluck('name')->values()->all(),
                     'location_ids' => $s->assignedLocations->pluck('id')->values()->all(),
                     'can_edit' => $canEdit,
+                    'can_delete' => $canDelete,
                     'can_reset_pw' => $canResetPw,
                     'update_url' => route('staff.update', $s),
                     'delete_url' => route('staff.destroy', $s),

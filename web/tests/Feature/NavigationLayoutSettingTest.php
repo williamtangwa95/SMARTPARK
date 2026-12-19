@@ -33,34 +33,51 @@ class NavigationLayoutSettingTest extends TestCase
         // Default is top navbar
         $this->assertSame('top', SystemSetting::getValue('navigation_layout', 'top'));
 
-        // Business Owner cannot change navigation layout (403)
+        // Business Owner cannot access /settings or change navigation/font settings (403)
+        $this->actingAs($owner)->get(route('settings.index'))->assertForbidden();
+        $this->actingAs($owner)
+            ->post(route('settings.appearance.update'), ['navigation_layout' => 'sidebar', 'font_family' => 'inter'])
+            ->assertForbidden();
         $this->actingAs($owner)
             ->post(route('settings.navigation-layout'), ['layout' => 'sidebar'])
             ->assertForbidden();
 
-        // Super Admin switches to Left Sidebar
+        // Super Admin opens /settings and updates BOTH navigation layout and font style
+        $this->actingAs($superAdmin)->get(route('settings.index'))
+            ->assertOk()
+            ->assertSee('System Settings')
+            ->assertSee('System Font Style');
+
         $this->actingAs($superAdmin)
-            ->post(route('settings.navigation-layout'), ['layout' => 'sidebar'])
+            ->post(route('settings.appearance.update'), [
+                'navigation_layout' => 'sidebar',
+                'font_family' => 'poppins',
+            ])
             ->assertRedirect();
 
         $this->assertSame('sidebar', SystemSetting::getValue('navigation_layout', 'top'));
+        $this->assertSame('poppins', SystemSetting::getValue('font_family', 'system'));
 
-        // Both Super Admin and Business Owner now see the Left Sidebar shell
+        // Both Super Admin and Business Owner now see the Left Sidebar shell and Poppins font
         $this->actingAs($owner)->get(route('dashboard'))
             ->assertOk()
             ->assertSee('sp-sidebar-shell', false)
-            ->assertDontSee('Switch to Top Navbar');
+            ->assertSee('Poppins', false);
 
         $this->actingAs($superAdmin)->get(route('dashboard'))
             ->assertOk()
             ->assertSee('sp-sidebar-shell', false)
-            ->assertSee('Switch to Top Navbar');
+            ->assertSee('Poppins', false);
 
-        // Super Admin switches back to Top Navbar
+        // Super Admin switches back to Top Navbar + System font
         $this->actingAs($superAdmin)
-            ->post(route('settings.navigation-layout'), ['layout' => 'top'])
+            ->post(route('settings.appearance.update'), [
+                'navigation_layout' => 'top',
+                'font_family' => 'system',
+            ])
             ->assertRedirect();
 
         $this->assertSame('top', SystemSetting::getValue('navigation_layout', 'top'));
+        $this->assertSame('system', SystemSetting::getValue('font_family', 'system'));
     }
 }

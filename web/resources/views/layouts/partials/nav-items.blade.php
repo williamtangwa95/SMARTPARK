@@ -43,3 +43,10 @@
   </a>
 </li>
 @endif
+@if(auth()->user()->isSuperAdmin())
+<li class="nav-item">
+  <a class="nav-link {{ request()->routeIs('settings.*') ? 'active' : '' }}" href="{{ route('settings.index') }}">
+    <i class="bi bi-gear"></i><span>Settings</span>
+  </a>
+</li>
+@endif

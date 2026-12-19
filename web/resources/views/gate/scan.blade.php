@@ -3,11 +3,12 @@
 @section('content')
 <style>
   .scan-hero {
-    background-color: #0284c7;
-    color: #ffffff;
+    background-color: #ffffff;
+    color: #0f172a;
+    border: 1px solid #e2e8f0;
     border-radius: 12px;
-    padding: 0.9rem 1.3rem;
-    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.14);
+    padding: 0.75rem 1.25rem;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
   }
   .scan-card {
     background: #ffffff;
@@ -82,35 +83,54 @@
   }
   .scan-toolbar .btn { font-weight: 600; }
   .plate-input-group {
-    border: 2px solid #cbd5e1;
-    border-radius: 12px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
     overflow: hidden;
-    background: #fefce8;
-    transition: border-color .15s ease, box-shadow .15s ease;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    transition: border-color .16s ease, box-shadow .16s ease;
+  }
+  .plate-input-group:hover {
+    border-color: #94a3b8;
   }
   .plate-input-group:focus-within {
     border-color: #0284c7;
-    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.14);
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.13);
   }
   .plate-input-tz {
-    background: #0f172a;
-    color: #38bdf8;
-    font-weight: 800;
-    font-size: 0.78rem;
-    letter-spacing: 0.08em;
+    background: #f0f9ff;
+    color: #0284c7;
+    border-right: 1px solid #e2e8f0;
+    font-weight: 700;
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
     padding: 0 0.85rem;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
+    gap: 0.35rem;
     user-select: none;
   }
   .plate-input-group input {
     border: 0 !important;
     background: transparent !important;
     box-shadow: none !important;
-    letter-spacing: 0.1em;
-    font-size: 1.2rem;
+    color: #0f172a;
+    letter-spacing: 0.08em;
+    font-size: 1.1rem;
+    padding: 0.65rem 0.9rem;
   }
+  .plate-input-group input::placeholder {
+    color: #94a3b8;
+    font-weight: 500;
+  }
+  .plate-clear-btn {
+    border: 0 !important;
+    background: transparent !important;
+    color: #94a3b8;
+    padding: 0 0.85rem;
+    transition: color .15s ease;
+  }
+  .plate-clear-btn:hover { color: #ef4444; }
   .plate-input-group .btn-sky {
     border: 0 !important;
     border-radius: 0 !important;
@@ -159,15 +179,15 @@
   }
 </style>
 
-<!-- Compact Solid Sky-Blue Header Banner -->
+<!-- Clean Executive White Header Banner -->
 <div class="scan-hero mb-3">
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
     <div class="d-flex align-items-center flex-wrap gap-2">
-      <h5 class="fw-bold mb-0"><i class="bi bi-upc-scan me-1"></i>Gate Scanner</h5>
-      <span id="heroModeBadge" class="badge bg-white bg-opacity-25 text-white fw-semibold">
+      <h5 class="fw-bold mb-0 text-dark"><i class="bi bi-upc-scan me-1 text-primary"></i>Gate Scanner</h5>
+      <span id="heroModeBadge" class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle fw-semibold">
         {{ $mode === 'entry' ? 'ENTRY' : 'EXIT' }}
       </span>
-      <select id="sharedLocationId" class="form-select form-select-sm bg-white text-dark fw-semibold border-0 ms-1" style="width:auto;min-width:190px;">
+      <select id="sharedLocationId" class="form-select form-select-sm bg-light text-dark fw-semibold ms-1" style="width:auto;min-width:190px;">
         @foreach($locations as $loc)
           <option value="{{ $loc->id }}">{{ $loc->name }}</option>
         @endforeach
@@ -176,12 +196,12 @@
 
     <div class="btn-group btn-group-sm" role="group" aria-label="Gate Mode Selector">
       @if($canEntry)
-        <button type="button" class="btn {{ $mode === 'entry' ? 'btn-light text-primary fw-semibold' : 'btn-outline-light' }} px-3 btn-gate-mode" data-mode="entry">
+        <button type="button" class="btn {{ $mode === 'entry' ? 'btn-sky fw-semibold' : 'btn-outline-secondary' }} px-3 btn-gate-mode" data-mode="entry">
           <i class="bi bi-box-arrow-in-right me-1"></i>Entry Gate
         </button>
       @endif
       @if($canExit)
-        <button type="button" class="btn {{ $mode === 'exit' ? 'btn-light text-primary fw-semibold' : 'btn-outline-light' }} px-3 btn-gate-mode" data-mode="exit">
+        <button type="button" class="btn {{ $mode === 'exit' ? 'btn-sky fw-semibold' : 'btn-outline-secondary' }} px-3 btn-gate-mode" data-mode="exit">
           <i class="bi bi-box-arrow-right me-1"></i>Exit Gate
         </button>
       @endif
@@ -290,10 +310,10 @@
           <div class="mb-3">
             <label class="form-label small fw-bold text-uppercase text-muted mb-1" style="letter-spacing:.04em;">Vehicle Plate Number *</label>
             <div class="input-group plate-input-group">
-              <span class="plate-input-tz">TZ</span>
-              <input type="text" name="plate_number" id="entryPlateInput" class="form-control form-control-lg text-uppercase font-monospace fw-bold" placeholder="T 103 ABE" required>
-              <button type="button" class="btn btn-link text-muted px-3 text-decoration-none" id="btnClearEntryPlate" title="Clear plate">
-                <i class="bi bi-x-lg"></i>
+              <span class="plate-input-tz"><i class="bi bi-upc-scan"></i>TZ</span>
+              <input type="text" name="plate_number" id="entryPlateInput" class="form-control text-uppercase font-monospace fw-bold" placeholder="e.g. T 103 ABE" required>
+              <button type="button" class="btn plate-clear-btn" id="btnClearEntryPlate" title="Clear plate">
+                <i class="bi bi-x-circle-fill"></i>
               </button>
             </div>
           </div>
@@ -409,8 +429,8 @@
       <div class="p-3 p-md-4">
         <label class="form-label small fw-bold text-uppercase text-muted mb-1" style="letter-spacing:.04em;">Find Vehicle to Checkout</label>
         <div class="input-group plate-input-group mb-3">
-          <span class="plate-input-tz">TZ</span>
-          <input type="text" id="exitPlateInput" class="form-control form-control-lg text-uppercase font-monospace fw-bold" placeholder="T 103 ABE">
+          <span class="plate-input-tz"><i class="bi bi-upc-scan"></i>TZ</span>
+          <input type="text" id="exitPlateInput" class="form-control text-uppercase font-monospace fw-bold" placeholder="e.g. T 103 ABE">
           <button type="button" class="btn btn-sky px-3 px-sm-4 fw-semibold" id="btnLookupExit"><i class="bi bi-search me-1"></i>Match</button>
         </div>
         <div id="exitLookupAlert"></div>
@@ -672,8 +692,8 @@
     if (mode === currentMode) return;
     currentMode = mode;
 
-    $('.btn-gate-mode').removeClass('btn-light text-primary fw-semibold').addClass('btn-outline-light');
-    $(this).removeClass('btn-outline-light').addClass('btn-light text-primary fw-semibold');
+    $('.btn-gate-mode').removeClass('btn-sky fw-semibold').addClass('btn-outline-secondary');
+    $(this).removeClass('btn-outline-secondary').addClass('btn-sky fw-semibold');
     $('#heroModeBadge').text(mode === 'entry' ? 'ENTRY' : 'EXIT');
 
     $('#panelEntry').toggleClass('d-none', mode !== 'entry');

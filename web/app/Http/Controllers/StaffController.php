@@ -23,14 +23,19 @@ class StaffController extends Controller
         abort_unless($user->can('manage attendants') || $user->can('manage managers'), 403);
 
         $isSuperAdmin = $user->isSuperAdmin();
+        $accessibleLocationIds = $user->accessibleLocationIds()->all();
         $locations = ParkingLocation::query()
-            ->whereIn('id', $user->accessibleLocationIds()->all() ?: [-1])
+            ->whereIn('id', $accessibleLocationIds ?: [-1])
             ->with('business')
             ->get();
 
         $staff = User::query()
             ->when(! $isSuperAdmin, fn ($q) => $q->where('business_id', $user->business_id))
             ->when($isSuperAdmin, fn ($q) => $q->whereNotNull('business_id'))
+            ->when($user->isLocationManager(), fn ($q) => $q->whereHas(
+                'assignedLocations',
+                fn ($lq) => $lq->whereIn('parking_locations.id', $accessibleLocationIds ?: [-1])
+            ))
             ->with(['roles', 'assignedLocations', 'business'])
             ->orderBy('name')
             ->get();
@@ -99,28 +104,40 @@ class StaffController extends Controller
     public function update(Request $request, User $staff): RedirectResponse|JsonResponse
     {
         $actor = $request->user();
+        abort_unless($actor->isSuperAdmin() || $actor->isBusinessOwner(), 403, 'Only Business Owners or Super Admins can edit staff members.');
         abort_unless($actor->canAccessBusiness($staff->business_id), 403);
         abort_if($staff->isSuperAdmin() && ! $actor->isSuperAdmin(), 403);
         abort_if($staff->isBusinessOwner() && ! $actor->isSuperAdmin(), 403, 'Business Owner accounts cannot be modified here.');
+
+        $allowedRoles = $actor->isSuperAdmin()
+            ? ['Business Owner', 'Location Manager', 'Parking Attendant']
+            : ['Location Manager', 'Parking Attendant'];
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', Rule::unique('users', 'email')->ignore($staff->id)],
             'phone' => ['nullable', 'string', 'max:32'],
             'password' => ['nullable', 'string', 'min:8'],
-            'role' => ['required', 'in:Location Manager,Parking Attendant'],
+            'role' => ['required', Rule::in($allowedRoles)],
             'is_active' => ['nullable', 'boolean'],
-            'location_ids' => ['required', 'array', 'min:1'],
+            'location_ids' => ['nullable', 'array'],
             'location_ids.*' => ['integer', 'exists:parking_locations,id'],
         ]);
 
-        if ($validated['role'] === 'Location Manager' || $staff->isLocationManager()) {
+        if ($validated['role'] !== 'Business Owner') {
+            $request->validate(['location_ids' => ['required', 'array', 'min:1']]);
+        }
+
+        if ($validated['role'] === 'Business Owner' || $staff->isBusinessOwner()) {
+            abort_unless($actor->isSuperAdmin(), 403, 'Only Super Admins can edit Business Owner accounts.');
+        } elseif ($validated['role'] === 'Location Manager' || $staff->isLocationManager()) {
             abort_unless($actor->can('manage managers'), 403, 'Only Business Owners or Super Admins can manage Location Managers.');
         } else {
             abort_unless($actor->can('manage attendants'), 403);
         }
 
-        foreach ($validated['location_ids'] as $locId) {
+        $locationIds = $validated['location_ids'] ?? [];
+        foreach ($locationIds as $locId) {
             abort_unless($actor->canAccessLocation((int) $locId), 403, 'Cannot assign staff to an unauthorized location.');
         }
 
@@ -146,11 +163,13 @@ class StaffController extends Controller
         $staff->update($updateData);
         $staff->syncRoles([$validated['role']]);
 
-        $syncData = [];
-        foreach ($validated['location_ids'] as $locId) {
-            $syncData[$locId] = ['assigned_by' => $actor->id];
+        if ($validated['role'] !== 'Business Owner') {
+            $syncData = [];
+            foreach ($locationIds as $locId) {
+                $syncData[$locId] = ['assigned_by' => $actor->id];
+            }
+            $staff->assignedLocations()->sync($syncData);
         }
-        $staff->assignedLocations()->sync($syncData);
 
         $this->auditLogService->log(
             action: 'staff.updated',
@@ -163,7 +182,7 @@ class StaffController extends Controller
                 'phone' => $staff->phone,
                 'is_active' => $staff->is_active,
                 'role' => $validated['role'],
-                'location_ids' => $validated['location_ids'],
+                'location_ids' => $locationIds,
             ],
             businessId: $staff->business_id,
         );
@@ -178,6 +197,7 @@ class StaffController extends Controller
     public function destroy(Request $request, User $staff): RedirectResponse|JsonResponse
     {
         $actor = $request->user();
+        abort_unless($actor->isSuperAdmin() || $actor->isBusinessOwner(), 403, 'Only Business Owners or Super Admins can delete staff members.');
         abort_unless($actor->canAccessBusiness($staff->business_id), 403);
 
         if ($staff->id === $actor->id) {

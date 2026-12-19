@@ -51,6 +51,8 @@ Route::middleware('auth')->group(function () {
     Route::patch('/business/{business}', [BusinessController::class, 'update'])->name('business.update');
 
     // System UI Settings (Super Admin Only)
+    Route::get('/settings', [SystemSettingsController::class, 'index'])->name('settings.index');
+    Route::post('/settings/appearance', [SystemSettingsController::class, 'updateAppearance'])->name('settings.appearance.update');
     Route::post('/settings/navigation-layout', [SystemSettingsController::class, 'updateNavigationLayout'])->name('settings.navigation-layout');
 
     // Locations

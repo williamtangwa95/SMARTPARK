@@ -9,9 +9,17 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="https://cdn.datatables.net/2.1.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+  @php
+    $spFontCfg = \App\Http\Controllers\SystemSettingsController::resolveFontConfig();
+  @endphp
+  @if(!empty($spFontCfg['google_href']))
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="{{ $spFontCfg['google_href'] }}" rel="stylesheet">
+  @endif
   <style>
     :root { --sp-sky: #0ea5e9; --sp-sky-dark: #0284c7; --sp-sky-soft: #f0f9ff; }
-    body { background-color: #f8fafc; color: #1e293b; font-family: "Segoe UI", system-ui, sans-serif; }
+    body { background-color: #f8fafc; color: #1e293b; font-family: {!! $spFontCfg['css'] !!}; }
     .sp-nav {
       background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(10px);
@@ -98,13 +106,39 @@
     .btn-sky { background: var(--sp-sky); border-color: var(--sp-sky); color: #fff; font-weight: 600; }
     .btn-sky:hover { background: var(--sp-sky-dark); border-color: var(--sp-sky-dark); color: #fff; }
     .sp-page-hero {
-      background-color: #0284c7;
-      color: #ffffff;
+      background-color: #ffffff;
+      color: #0f172a;
+      border: 1px solid #e2e8f0;
       border-radius: 12px;
-      padding: 0.9rem 1.3rem;
-      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.14);
+      padding: 0.75rem 1.25rem;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
       margin-bottom: 1rem;
     }
+    .sp-page-hero h5 i { color: #0284c7; }
+    .sp-page-hero .text-white-50 { display: none !important; }
+    .sp-page-hero .badge.bg-white.bg-opacity-25 {
+      background-color: #f0f9ff !important;
+      color: #0284c7 !important;
+      border: 1px solid #bae6fd;
+    }
+    .sp-page-hero .btn-light {
+      background-color: #0284c7;
+      border-color: #0284c7;
+      color: #ffffff !important;
+    }
+    .sp-page-hero .btn-light i { color: #ffffff !important; }
+    .sp-page-hero .btn-light:hover { background-color: #0369a1; border-color: #0369a1; }
+    .sp-page-hero .btn-outline-light {
+      border-color: #cbd5e1;
+      color: #334155;
+      background-color: #ffffff;
+    }
+    .sp-page-hero .btn-outline-light:hover {
+      background-color: #f8fafc;
+      border-color: #94a3b8;
+      color: #0f172a;
+    }
+    .sp-page-hero .form-select.border-0 { border: 1px solid #cbd5e1 !important; }
     .sp-card { border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 2px 6px rgba(15,23,42,.04); background: #fff; }
     .plate-badge { display: inline-block; white-space: nowrap; line-height: 1.25; font-family: Consolas, monospace; font-weight: 800; background: #fef9c3; border: 2px solid #0f172a; padding: 3px 10px; border-radius: 6px; letter-spacing: .08em; }
     .btn-copy-plate { border: 1px solid #cbd5e1; background: #ffffff; color: #475569; border-radius: 6px; padding: 3px 7px; font-size: 0.78rem; line-height: 1.2; transition: all 0.15s ease; }
