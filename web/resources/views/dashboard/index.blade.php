@@ -34,11 +34,12 @@
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-radius: 14px;
-    padding: 1.05rem 1.2rem;
     height: 100%;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    overflow: hidden;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
   }
   .dash-kpi:hover {
@@ -46,14 +47,28 @@
     box-shadow: 0 10px 24px rgba(15, 23, 42, 0.07);
     border-color: #bae6fd;
   }
+  .dash-kpi-body {
+    padding: 1.05rem 1.2rem 0.9rem;
+  }
+  .dash-kpi-footer {
+    background: #f8fafc;
+    border-top: 1px solid #f1f5f9;
+    padding: 0.6rem 1.2rem;
+    font-size: 0.78rem;
+    color: #64748b;
+    min-height: 44px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
   .dash-kpi-icon {
-    width: 42px;
-    height: 42px;
-    border-radius: 11px;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.2rem;
+    font-size: 1.1rem;
     flex-shrink: 0;
   }
   .dash-kpi-label {
@@ -64,10 +79,31 @@
     color: #64748b;
   }
   .dash-kpi-value {
-    font-size: 1.55rem;
+    font-size: 1.6rem;
     font-weight: 800;
     color: #0f172a;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
     line-height: 1.15;
+  }
+  .dash-kpi-unit {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #94a3b8;
+    margin-left: 2px;
+  }
+  .dash-traffic-inline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .dash-traffic-inline .t-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-weight: 600;
+    color: #475569;
   }
   .dash-chart-box {
     position: relative;
@@ -122,8 +158,11 @@
       </span>
     </div>
 
-    <div class="d-flex flex-wrap gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
       @if(auth()->user()->can('register vehicle entry') || auth()->user()->can('process vehicle exit'))
+        <button type="button" id="btnLiveGateAlerts" class="btn btn-outline-success btn-sm fw-semibold px-3" title="Toggle automatic arrival & exit payment popups">
+          <i class="bi bi-bell-fill me-1"></i><span>Live Alerts: ON</span>
+        </button>
         <a href="{{ route('gate.scan') }}" class="btn btn-sky btn-sm fw-semibold px-3">
           <i class="bi bi-upc-scan me-1"></i>Gate Scanner
         </a>
@@ -137,47 +176,50 @@
   </div>
 </div>
 
-<!-- Crisp 4-Card Executive KPI Strip -->
+<!-- Refined 4-Card Executive KPI Strip -->
 <div class="row g-3 mb-3">
   <!-- 1. Today's Revenue -->
   <div class="col-12 col-sm-6 col-xl-3">
-    <div class="dash-kpi dash-kpi-emerald">
-      <div class="d-flex justify-content-between align-items-start gap-2">
-        <div>
-          <div class="dash-kpi-label">Today's Revenue</div>
-          <div class="dash-kpi-value text-success mt-1">{{ number_format($todayRevenue, 0) }} <span class="fs-6 fw-semibold text-muted">TZS</span></div>
+    <div class="dash-kpi">
+      <div class="dash-kpi-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="dash-kpi-label">Today's Revenue</span>
+          <span class="dash-kpi-icon text-success" style="background:#ecfdf5;border:1px solid #d1fae5;"><i class="bi bi-cash-coin"></i></span>
         </div>
-        <span class="dash-kpi-icon text-success" style="background:#ecfdf5;"><i class="bi bi-cash-coin"></i></span>
+        <div class="d-flex align-items-baseline justify-content-between flex-wrap gap-1">
+          <div class="dash-kpi-value">{{ number_format($todayRevenue, 0) }}<span class="dash-kpi-unit">TZS</span></div>
+          @if($revDeltaPct !== null)
+            <span class="badge rounded-pill {{ $revDeltaPct >= 0 ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' }}" style="font-size:.7rem;">
+              <i class="bi {{ $revDeltaPct >= 0 ? 'bi-arrow-up-short' : 'bi-arrow-down-short' }}"></i>{{ abs($revDeltaPct) }}%
+            </span>
+          @endif
+        </div>
       </div>
-      <div class="small text-muted mt-3 pt-2 border-top d-flex justify-content-between align-items-center">
-        <span>{{ $todayExits }} checkout{{ $todayExits === 1 ? '' : 's' }} today</span>
-        @if($revDeltaPct !== null)
-          <span class="badge rounded-pill {{ $revDeltaPct >= 0 ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' }}">
-            <i class="bi {{ $revDeltaPct >= 0 ? 'bi-arrow-up-short' : 'bi-arrow-down-short' }}"></i>{{ abs($revDeltaPct) }}% vs yest.
-          </span>
-        @else
-          <span class="badge rounded-pill bg-light text-muted border">Live</span>
-        @endif
+      <div class="dash-kpi-footer">
+        <div class="d-flex justify-content-between align-items-center">
+          <span><i class="bi bi-receipt me-1 text-success"></i>{{ $todayExits }} checkout{{ $todayExits === 1 ? '' : 's' }} today</span>
+          <span class="text-muted">vs yesterday</span>
+        </div>
       </div>
     </div>
   </div>
 
   <!-- 2. Monthly Revenue -->
   <div class="col-12 col-sm-6 col-xl-3">
-    <div class="dash-kpi dash-kpi-sky">
-      <div class="d-flex justify-content-between align-items-start gap-2">
-        <div>
-          <div class="dash-kpi-label">Monthly Revenue</div>
-          <div class="dash-kpi-value text-primary mt-1">{{ number_format($monthlyRevenue, 0) }} <span class="fs-6 fw-semibold text-muted">TZS</span></div>
+    <div class="dash-kpi">
+      <div class="dash-kpi-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="dash-kpi-label">Monthly Revenue</span>
+          <span class="dash-kpi-icon text-primary" style="background:#f0f9ff;border:1px solid #e0f2fe;"><i class="bi bi-graph-up-arrow"></i></span>
         </div>
-        <span class="dash-kpi-icon text-primary" style="background:#f0f9ff;"><i class="bi bi-graph-up-arrow"></i></span>
+        <div class="dash-kpi-value">{{ number_format($monthlyRevenue, 0) }}<span class="dash-kpi-unit">TZS</span></div>
       </div>
-      <div class="mt-3 pt-2 border-top">
-        <div class="d-flex justify-content-between small text-muted mb-1">
+      <div class="dash-kpi-footer">
+        <div class="d-flex justify-content-between align-items-center mb-1">
           <span>Cash: <strong class="text-dark">{{ number_format($cashRevenue, 0) }}</strong></span>
           <span>MoMo: <strong class="text-primary">{{ number_format($mobileRevenue, 0) }}</strong></span>
         </div>
-        <div class="progress" style="height: 5px;">
+        <div class="progress" style="height: 4px; background:#e2e8f0;">
           <div class="progress-bar bg-success" style="width: {{ $cashPct }}%"></div>
           <div class="progress-bar bg-info" style="width: {{ $momoPct }}%"></div>
         </div>
@@ -187,34 +229,39 @@
 
   <!-- 3. Active Vehicles Parked & Live Camera Presence -->
   <div class="col-12 col-sm-6 col-xl-3">
-    <div class="dash-kpi dash-kpi-cyan">
-      <div class="d-flex justify-content-between align-items-start gap-2">
-        <div>
-          <div class="dash-kpi-label">Active Vehicles Parked</div>
-          <div class="dash-kpi-value mt-1">{{ $activeSessionsCount }} <span class="fs-6 fw-normal text-muted">/ {{ number_format($totalCapacity) }}</span></div>
+    <div class="dash-kpi">
+      <div class="dash-kpi-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="dash-kpi-label">Active Vehicles</span>
+          <span class="dash-kpi-icon text-info" style="background:#ecfeff;border:1px solid #cffafe;"><i class="bi bi-car-front-fill"></i></span>
         </div>
-        <span class="dash-kpi-icon text-info" style="background:#ecfeff;"><i class="bi bi-car-front-fill"></i></span>
+        <div class="d-flex align-items-baseline justify-content-between gap-2">
+          <div class="dash-kpi-value">{{ $activeSessionsCount }}<span class="dash-kpi-unit">/ {{ number_format($totalCapacity) }}</span></div>
+          <span class="badge rounded-pill {{ $overallOccupancyPct >= 90 ? 'bg-danger-subtle text-danger' : 'bg-info-subtle text-dark' }}" style="font-size:.7rem;">
+            {{ $overallOccupancyPct }}% full
+          </span>
+        </div>
       </div>
-      <div class="mt-2 pt-2 border-top">
-        <div class="d-flex justify-content-between align-items-center small mb-1">
-          <span class="text-muted">
+      <div class="dash-kpi-footer">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <span>
             <i class="bi bi-camera-video me-1 text-primary"></i>Live on Parking:
             <strong id="dashCamActual" class="text-dark">{{ $camActual !== null ? $camActual : '—' }}</strong>
           </span>
           <span class="d-inline-flex align-items-center gap-1">
             @if($camStatus === 'matched')
-              <span id="dashCamBadge" class="badge rounded-pill bg-success-subtle text-success border border-success-subtle">Matched</span>
+              <span id="dashCamBadge" class="badge rounded-pill bg-success-subtle text-success">Matched</span>
             @elseif($camStatus === 'unregistered_detected')
-              <span id="dashCamBadge" class="badge rounded-pill bg-danger-subtle text-danger border border-danger-subtle">+{{ $camVariance }} Unreg.</span>
+              <span id="dashCamBadge" class="badge rounded-pill bg-danger-subtle text-danger">+{{ $camVariance }} Unregistered</span>
             @elseif($camStatus === 'fewer_detected')
-              <span id="dashCamBadge" class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle">{{ $camVariance }}</span>
+              <span id="dashCamBadge" class="badge rounded-pill bg-warning-subtle text-warning-emphasis">{{ $camVariance }}</span>
             @elseif($camStatus === 'unchecked')
-              <span id="dashCamBadge" class="badge rounded-pill bg-secondary-subtle text-secondary">Not Scanned</span>
+              <span id="dashCamBadge" class="badge rounded-pill bg-secondary-subtle text-secondary">Unchecked</span>
             @else
               @if($user->isSuperAdmin())
-                <a href="{{ route('cameras.index') }}" class="badge rounded-pill bg-light text-primary border text-decoration-none">+ Add Camera</a>
+                <a href="{{ route('cameras.index') }}" class="text-primary fw-semibold text-decoration-none">+ Add Camera</a>
               @else
-                <span class="badge rounded-pill bg-light text-muted border">No Cameras</span>
+                <span class="text-muted">No cameras</span>
               @endif
             @endif
             @if($camActiveCount > 0)
@@ -224,41 +271,30 @@
             @endif
           </span>
         </div>
-        <div class="d-flex justify-content-between small text-muted mb-1">
-          <span>Occupancy</span>
-          <span class="fw-semibold text-dark">{{ $overallOccupancyPct }}%</span>
-        </div>
-        <div class="progress" style="height: 5px;">
+        <div class="progress" style="height: 4px; background:#e2e8f0;">
           <div class="progress-bar {{ $overallOccupancyPct >= 90 ? 'bg-danger' : 'bg-info' }}" style="width: {{ min(100, $overallOccupancyPct) }}%"></div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 4. Today's Traffic & Branches -->
+  <!-- 4. Today's Gate Traffic & Branches -->
   <div class="col-12 col-sm-6 col-xl-3">
-    <div class="dash-kpi dash-kpi-indigo">
-      <div class="d-flex justify-content-between align-items-start gap-2">
-        <div>
-          <div class="dash-kpi-label">Today's Gate Traffic</div>
-          <div class="dash-kpi-value mt-1">{{ $todayEntries + $todayExits }} <span class="fs-6 fw-normal text-muted">moves</span></div>
+    <div class="dash-kpi">
+      <div class="dash-kpi-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="dash-kpi-label">Today's Gate Traffic</span>
+          <a href="{{ route('locations.index') }}" class="dash-kpi-icon text-decoration-none" style="background:#eef2ff;border:1px solid #e0e7ff;color:#4f46e5;" title="View branches">
+            <i class="bi bi-arrow-left-right"></i>
+          </a>
         </div>
-        <a href="{{ route('locations.index') }}" class="dash-kpi-icon text-decoration-none" style="background:#eef2ff;color:#4f46e5;" title="View branches">
-          <i class="bi bi-arrow-left-right"></i>
-        </a>
+        <div class="dash-kpi-value">{{ $todayEntries + $todayExits }}<span class="dash-kpi-unit">moves</span></div>
       </div>
-      <div class="d-flex gap-2 mt-3 pt-2 border-top">
-        <div class="dash-traffic-pill">
-          <div class="fw-bold text-primary lh-1">{{ $todayEntries }}</div>
-          <div class="text-muted" style="font-size:.68rem;">Entries</div>
-        </div>
-        <div class="dash-traffic-pill">
-          <div class="fw-bold text-success lh-1">{{ $todayExits }}</div>
-          <div class="text-muted" style="font-size:.68rem;">Exits</div>
-        </div>
-        <div class="dash-traffic-pill">
-          <div class="fw-bold text-dark lh-1">{{ $locations->count() }}</div>
-          <div class="text-muted" style="font-size:.68rem;">Branches</div>
+      <div class="dash-kpi-footer">
+        <div class="dash-traffic-inline">
+          <span class="t-item"><i class="bi bi-box-arrow-in-right text-primary"></i>{{ $todayEntries }} In</span>
+          <span class="t-item"><i class="bi bi-box-arrow-right text-success"></i>{{ $todayExits }} Out</span>
+          <span class="t-item"><i class="bi bi-geo-alt text-secondary"></i>{{ $locations->count() }} {{ $locations->count() === 1 ? 'Branch' : 'Branches' }}</span>
         </div>
       </div>
     </div>
@@ -310,11 +346,18 @@
   <!-- Left: Live Occupancy by Branch -->
   <div class="col-lg-5">
     <div class="sp-card p-3 p-md-4 h-100">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h6 class="fw-bold mb-0"><i class="bi bi-building me-1 text-primary"></i>Live Occupancy by Branch</h6>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-building me-1 text-primary"></i>Live Occupancy by Branch <span class="badge bg-light text-dark border ms-1">{{ $locations->count() }}</span></h6>
         <a href="{{ route('locations.index') }}" class="small text-decoration-none fw-semibold">All Branches &rarr;</a>
       </div>
+      @if($locations->count() > 4)
+        <div class="input-group input-group-sm mb-3">
+          <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+          <input type="text" id="dashBranchFilter" class="form-control" placeholder="Filter {{ $locations->count() }} branches...">
+        </div>
+      @endif
 
+      <div id="dashBranchList" style="max-height: 430px; overflow-y: auto; padding-right: 2px;">
       @forelse($locations as $loc)
       @php
         $locOcc = $loc->occupancy->sum('occupied_spaces');
@@ -326,7 +369,7 @@
           default => 'bg-warning-subtle text-warning-emphasis border border-warning-subtle',
         };
       @endphp
-      <div class="dash-branch-item mb-3">
+      <div class="dash-branch-item mb-3" data-branch-name="{{ strtolower($loc->name . ' ' . ($loc->code ?? '')) }}">
         <div class="d-flex justify-content-between align-items-center mb-2">
           <div>
             <a href="{{ route('locations.show', $loc) }}" class="fw-bold text-dark text-decoration-none">{{ $loc->name }}</a>
@@ -372,6 +415,7 @@
       @empty
         <div class="text-center text-muted py-4 small">No parking locations assigned yet.</div>
       @endforelse
+      </div>
     </div>
   </div>
 
@@ -435,6 +479,43 @@
     </div>
   </div>
 </div>
+@if(auth()->user()->can('register vehicle entry') || auth()->user()->can('process vehicle exit'))
+<!-- Automatic Vehicle Arrival Notification Modal -->
+<div class="modal fade" id="gateArrivalModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header border-bottom bg-light">
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle px-2 py-1"><i class="bi bi-box-arrow-in-right me-1"></i>ARRIVAL</span>
+          <h6 class="modal-title fw-bold mb-0">Vehicle Arrived at Entry Gate</h6>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="arrivalModalBody"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Automatic Vehicle Exit Checkout & Payment Modal -->
+<div class="modal fade" id="gateExitModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg">
+      <div class="modal-header border-bottom bg-light">
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle px-2 py-1"><i class="bi bi-box-arrow-right me-1"></i>EXIT BILL</span>
+          <h6 class="modal-title fw-bold mb-0">Vehicle Ready for Checkout</h6>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="exitModalBody"></div>
+      </div>
+    </div>
+  </div>
+</div>
+@endif
 @endsection
 
 @push('scripts')
@@ -538,7 +619,7 @@
     }
 
     // 3. Server-Side Paginated Active & Completed DataTables
-    $('#dtDashActive').DataTable(window.spDataTableDefaults({
+    const dtDashActive = $('#dtDashActive').DataTable(window.spDataTableDefaults({
       serverSide: true,
       pageLength: 5,
       lengthMenu: [[5, 10, 25, 50], [5, 10, 25, 50]],
@@ -598,6 +679,14 @@
     });
   });
 
+  $('#dashBranchFilter').on('input', function () {
+    const q = ($(this).val() || '').trim().toLowerCase();
+    $('#dashBranchList .dash-branch-item').each(function () {
+      const name = String($(this).data('branch-name') || '');
+      $(this).toggleClass('d-none', !!q && !name.includes(q));
+    });
+  });
+
   $('#btnDashScanCameras').on('click', function () {
     const $btn = $(this);
     const $icon = $btn.find('i');
@@ -614,5 +703,306 @@
         $icon.removeClass('spinner-border spinner-border-sm').addClass('bi bi-arrow-clockwise');
       });
   });
+
+  // 4. Live Gate Arrival & Exit Payment Popup Engine
+  @if(auth()->user()->can('register vehicle entry') || auth()->user()->can('process vehicle exit'))
+  (function () {
+    let alertsEnabled = localStorage.getItem('smartpark_live_alerts') !== 'off';
+    let lastSeenScanId = 0;
+    let alertQueue = [];
+    let activeModalOpen = false;
+    let currentExitAlert = null;
+
+    const arrivalModalEl = document.getElementById('gateArrivalModal');
+    const exitModalEl = document.getElementById('gateExitModal');
+    const arrivalModal = arrivalModalEl ? new bootstrap.Modal(arrivalModalEl) : null;
+    const exitModal = exitModalEl ? new bootstrap.Modal(exitModalEl) : null;
+
+    function syncAlertsToggleBtn() {
+      const $btn = $('#btnLiveGateAlerts');
+      if (!$btn.length) return;
+      if (alertsEnabled) {
+        $btn.removeClass('btn-outline-secondary').addClass('btn-outline-success')
+          .html('<i class="bi bi-bell-fill me-1"></i><span>Live Alerts: ON</span>');
+      } else {
+        $btn.removeClass('btn-outline-success').addClass('btn-outline-secondary')
+          .html('<i class="bi bi-bell-slash me-1"></i><span>Live Alerts: OFF</span>');
+      }
+    }
+    syncAlertsToggleBtn();
+
+    $('#btnLiveGateAlerts').on('click', function () {
+      alertsEnabled = !alertsEnabled;
+      localStorage.setItem('smartpark_live_alerts', alertsEnabled ? 'on' : 'off');
+      syncAlertsToggleBtn();
+    });
+
+    function showNextAlert() {
+      if (activeModalOpen || !alertQueue.length) return;
+      const ev = alertQueue.shift();
+      activeModalOpen = true;
+      if (ev.gate_type === 'exit') {
+        renderExitPopup(ev);
+        if (exitModal) exitModal.show();
+      } else {
+        renderArrivalPopup(ev);
+        if (arrivalModal) arrivalModal.show();
+      }
+    }
+
+    if (arrivalModalEl) {
+      arrivalModalEl.addEventListener('hidden.bs.modal', () => {
+        activeModalOpen = false;
+        setTimeout(showNextAlert, 250);
+      });
+    }
+    if (exitModalEl) {
+      exitModalEl.addEventListener('hidden.bs.modal', () => {
+        activeModalOpen = false;
+        currentExitAlert = null;
+        setTimeout(showNextAlert, 250);
+      });
+    }
+
+    function renderArrivalPopup(ev) {
+      const esc = window.spEscapeHtml;
+      const snapHtml = ev.snapshot_url
+        ? `<img src="${esc(ev.snapshot_url)}" class="img-fluid rounded-3 border mb-3 w-100" style="max-height:170px;object-fit:cover;">`
+        : '';
+      const confBadge = ev.confidence !== null && ev.confidence !== undefined
+        ? `<span class="badge bg-info-subtle text-dark">${Number(ev.confidence).toFixed(1)}% OCR</span>`
+        : '';
+
+      if (ev.already_parked) {
+        $('#arrivalModalBody').html(`
+          ${snapHtml}
+          <div class="alert alert-info small mb-3">
+            <i class="bi bi-info-circle-fill me-1"></i>
+            Vehicle <strong>${esc(ev.plate)}</strong> already has an active session (<strong>${esc(ev.active_ticket || '')}</strong>) at <strong>${esc(ev.location_name)}</strong>.
+          </div>
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Dismiss</button>
+            <a href="{{ route('gate.scan', ['mode' => 'entry']) }}" class="btn btn-sky btn-sm">Open Gate Scanner</a>
+          </div>
+        `);
+        return;
+      }
+
+      const rateOpts = (ev.rates || []).map(r =>
+        `<option value="${r.category_id}">${esc(r.category_name)} — ${Number(r.hourly_rate).toLocaleString()} TZS/hr</option>`
+      ).join('');
+
+      $('#arrivalModalBody').html(`
+        ${snapHtml}
+        <div class="d-flex justify-content-between align-items-center mb-2 small text-muted">
+          <span><i class="bi bi-geo-alt text-primary me-1"></i><strong>${esc(ev.location_name)}</strong></span>
+          <span>${esc(ev.recognized_at)} ${confBadge}</span>
+        </div>
+        <div id="arrivalPopupAlert"></div>
+        <form id="dashQuickArrivalForm">
+          <input type="hidden" name="location_id" value="${ev.location_id}">
+          <input type="hidden" name="entry_anpr_scan_id" value="${ev.scan_id}">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Plate Number (Verify / Correct) *</label>
+            <input type="text" name="plate_number" class="form-control fw-bold font-monospace text-uppercase" value="${esc(ev.plate)}" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Vehicle Category *</label>
+            <select name="vehicle_category_id" class="form-select" required>
+              ${rateOpts || '<option value="">No rates assigned to branch</option>'}
+            </select>
+          </div>
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Dismiss</button>
+            <button type="submit" class="btn btn-sky btn-sm px-3" ${rateOpts ? '' : 'disabled'}>
+              <i class="bi bi-check-circle me-1"></i>Confirm Check-In
+            </button>
+          </div>
+        </form>
+      `);
+    }
+
+    function renderExitPopup(ev) {
+      currentExitAlert = ev;
+      const esc = window.spEscapeHtml;
+      const snapHtml = ev.snapshot_url
+        ? `<img src="${esc(ev.snapshot_url)}" class="img-fluid rounded-3 border mb-3 w-100" style="max-height:160px;object-fit:cover;">`
+        : '';
+
+      if (!ev.matched || !ev.session || !ev.billing) {
+        $('#exitModalBody').html(`
+          ${snapHtml}
+          <div class="alert alert-warning small mb-3">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+            Exit camera detected <strong>${esc(ev.plate)}</strong> at <strong>${esc(ev.location_name)}</strong> (${esc(ev.recognized_at)}),
+            but <strong>no active parking session</strong> was found.
+          </div>
+          <div class="d-flex justify-content-end gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Dismiss</button>
+            <a href="{{ route('gate.scan', ['mode' => 'exit']) }}" class="btn btn-sky btn-sm">Resolve on Exit Gate</a>
+          </div>
+        `);
+        return;
+      }
+
+      const s = ev.session;
+      const b = ev.billing;
+      const isPaid = s.payment_status === 'paid';
+
+      $('#exitModalBody').html(`
+        ${snapHtml}
+        <div class="border rounded-3 p-3 bg-light mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="plate-badge">${esc(s.plate)}</span>
+            <span id="popupExitPayBadge" class="badge rounded-pill ${isPaid ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning-emphasis'}">
+              ${isPaid ? 'PAID' : 'PAYMENT REQUIRED'}
+            </span>
+          </div>
+          <div class="row small g-1 mb-2">
+            <div class="col-6 text-muted">Branch: <strong class="text-dark">${esc(ev.location_name)}</strong></div>
+            <div class="col-6 text-muted">Ticket: <strong class="text-dark font-monospace">${esc(s.ticket_number)}</strong></div>
+            <div class="col-6 text-muted">Category: <strong class="text-dark">${esc(s.category_name)}</strong></div>
+            <div class="col-6 text-muted">Entry: <strong class="text-dark">${esc(s.entry_time)}</strong></div>
+            <div class="col-12 text-muted">Duration: <strong class="text-dark">${esc(b.duration_formatted)} &rarr; ${b.billable_hours} billable hr(s) @ ${Number(b.entry_hourly_rate).toLocaleString()} TZS</strong></div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center rounded-2 px-3 py-2 bg-white border">
+            <span class="small fw-bold text-uppercase text-muted">Bill Amount Due</span>
+            <span class="fs-4 fw-bold text-primary">${Number(b.total_amount).toLocaleString()} <span class="fs-6">TZS</span></span>
+          </div>
+        </div>
+
+        <div id="exitPopupAlert"></div>
+
+        <div id="exitPopupPaymentControls" class="${isPaid ? 'd-none' : ''}">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold mb-1"><i class="bi bi-cash-coin text-success me-1"></i>Option 1: Confirm Cash Payment</label>
+            <div class="input-group input-group-sm">
+              <input type="number" id="popupCashAmount" class="form-control fw-semibold" value="${b.total_amount}">
+              <button type="button" id="btnPopupCashAndCheckout" class="btn btn-success fw-semibold px-3">
+                <i class="bi bi-check2-all me-1"></i>Confirm Cash &amp; Issue Receipt
+              </button>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold mb-1"><i class="bi bi-phone text-primary me-1"></i>Option 2: Mobile Money (Snippe)</label>
+            <div class="input-group input-group-sm">
+              <input type="text" id="popupMomoPhone" class="form-control" placeholder="+2557...">
+              <button type="button" id="btnPopupSendSnippe" class="btn btn-outline-primary fw-semibold px-3">Send Snippe</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+          <button type="button" id="btnPopupCompleteCheckout" class="btn btn-sky btn-sm px-3" ${isPaid ? '' : 'disabled'}>
+            <i class="bi bi-printer me-1"></i>Complete Checkout &amp; Receipt
+          </button>
+        </div>
+      `);
+    }
+
+    // Handle Quick Arrival Check-In inside Popup
+    $(document).on('submit', '#dashQuickArrivalForm', function (e) {
+      e.preventDefault();
+      const $form = $(this);
+      const $btn = $form.find('button[type="submit"]').prop('disabled', true);
+      $.post('{{ route("gate.entry.store") }}', $form.serialize())
+        .done(res => {
+          if (arrivalModal) arrivalModal.hide();
+          window.spSwalSuccess('', 'Vehicle Checked In', `Ticket <strong>${res.session.ticket_number}</strong> created for <strong>${res.session.vehicle.plate_number_raw}</strong>.`);
+          $('#dtDashActive').DataTable().ajax.reload(null, false);
+        })
+        .fail(xhr => {
+          const msg = (xhr.responseJSON && (xhr.responseJSON.message || xhr.responseJSON.error)) || 'Check-in failed.';
+          $('#arrivalPopupAlert').html(`<div class="alert alert-danger py-2 small">${window.spEscapeHtml(msg)}</div>`);
+        })
+        .always(() => $btn.prop('disabled', false));
+    });
+
+    // Handle 1-Click Cash Payment + Checkout + Receipt inside Exit Popup
+    $(document).on('click', '#btnPopupCashAndCheckout', function () {
+      if (!currentExitAlert || !currentExitAlert.session) return;
+      const sid = currentExitAlert.session.id;
+      const scanId = currentExitAlert.scan_id;
+      const $btn = $(this).prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> Processing...');
+
+      $.post(`/gate/exit/${sid}/pay-cash`, { amount_tendered: $('#popupCashAmount').val() })
+        .done(() => {
+          $.post(`/gate/exit/${sid}/checkout`, { exit_anpr_scan_id: scanId })
+            .done(res => {
+              if (exitModal) exitModal.hide();
+              const pdfBtn = res.receipt
+                ? `<div class="mt-2"><a class="btn btn-sm btn-outline-primary" href="/receipts/${res.receipt.id}/pdf" target="_blank"><i class="bi bi-printer me-1"></i>Print / Download Receipt PDF</a></div>`
+                : '';
+              window.spSwalSuccess('', 'Payment Confirmed & Checked Out', `Cash payment confirmed and receipt issued!${pdfBtn}`);
+              $('#dtDashActive').DataTable().ajax.reload(null, false);
+            })
+            .fail(xhr => {
+              $('#exitPopupAlert').html(`<div class="alert alert-danger py-2 small">${window.spEscapeHtml(xhr.responseJSON?.message || 'Checkout failed.')}</div>`);
+            });
+        })
+        .fail(xhr => {
+          $('#exitPopupAlert').html(`<div class="alert alert-danger py-2 small">${window.spEscapeHtml(xhr.responseJSON?.message || 'Cash payment failed.')}</div>`);
+        })
+        .always(() => $btn.prop('disabled', false).html('<i class="bi bi-check2-all me-1"></i>Confirm Cash &amp; Issue Receipt'));
+    });
+
+    // Handle Snippe Mobile Money inside Exit Popup
+    $(document).on('click', '#btnPopupSendSnippe', function () {
+      if (!currentExitAlert || !currentExitAlert.session) return;
+      const sid = currentExitAlert.session.id;
+      const $btn = $(this).prop('disabled', true);
+      $.post(`/gate/exit/${sid}/pay-snippe`, { phone_number: $('#popupMomoPhone').val() })
+        .done(res => {
+          $('#exitPopupAlert').html(`<div class="alert alert-info py-2 small">Snippe payment request sent (Ref: <strong>${window.spEscapeHtml(res.transaction.external_reference)}</strong>). Waiting for driver confirmation...</div>`);
+        })
+        .fail(xhr => {
+          $('#exitPopupAlert').html(`<div class="alert alert-danger py-2 small">${window.spEscapeHtml(xhr.responseJSON?.message || 'Snippe payment error.')}</div>`);
+        })
+        .always(() => $btn.prop('disabled', false));
+    });
+
+    // Handle Checkout when already paid (e.g. via Snippe webhook)
+    $(document).on('click', '#btnPopupCompleteCheckout', function () {
+      if (!currentExitAlert || !currentExitAlert.session) return;
+      const sid = currentExitAlert.session.id;
+      const scanId = currentExitAlert.scan_id;
+      $.post(`/gate/exit/${sid}/checkout`, { exit_anpr_scan_id: scanId })
+        .done(res => {
+          if (exitModal) exitModal.hide();
+          const pdfBtn = res.receipt
+            ? `<div class="mt-2"><a class="btn btn-sm btn-outline-primary" href="/receipts/${res.receipt.id}/pdf" target="_blank"><i class="bi bi-printer me-1"></i>Print / Download Receipt PDF</a></div>`
+            : '';
+          window.spSwalSuccess('', 'Checkout Completed', `Receipt generated!${pdfBtn}`);
+          $('#dtDashActive').DataTable().ajax.reload(null, false);
+        })
+        .fail(xhr => {
+          $('#exitPopupAlert').html(`<div class="alert alert-danger py-2 small">${window.spEscapeHtml(xhr.responseJSON?.message || 'Checkout blocked until payment is verified.')}</div>`);
+        });
+    });
+
+    // Initialize cursor & poll every 3 seconds
+    function pollGateAlerts() {
+      $.getJSON("{{ route('dashboard.gate-alerts') }}", { since_id: lastSeenScanId })
+        .done(res => {
+          if (!res) return;
+          if (lastSeenScanId === 0) {
+            lastSeenScanId = Number(res.latest_id || 0);
+            return;
+          }
+          if (res.latest_id && Number(res.latest_id) > lastSeenScanId) {
+            lastSeenScanId = Number(res.latest_id);
+          }
+          if (alertsEnabled && Array.isArray(res.alerts) && res.alerts.length) {
+            res.alerts.forEach(a => alertQueue.push(a));
+            showNextAlert();
+          }
+        });
+    }
+
+    pollGateAlerts();
+    setInterval(pollGateAlerts, 3000);
+  })();
+  @endif
 </script>
 @endpush

@@ -27,12 +27,17 @@ class LocationController extends Controller
             ? ParkingBusiness::orderBy('name')->get()
             : ParkingBusiness::whereKey($user->business_id)->get();
 
+        $accessibleIds = $user->accessibleLocationIds()->all();
+        $occupancyByLocation = $this->capacityService->getBulkLocationOccupancySummary($accessibleIds);
+
         $locations = ParkingLocation::query()
-            ->whereIn('id', $user->accessibleLocationIds()->all() ?: [-1])
-            ->with(['business', 'rates.category', 'capacities.category', 'users'])
+            ->whereIn('id', $accessibleIds ?: [-1])
+            ->with(['business:id,name'])
+            ->withCount('users')
+            ->orderBy('name')
             ->get()
-            ->map(function (ParkingLocation $loc) {
-                $loc->occupancy = $this->capacityService->getLocationOccupancySummary($loc->id);
+            ->map(function (ParkingLocation $loc) use ($occupancyByLocation) {
+                $loc->occupancy = $occupancyByLocation->get($loc->id, collect());
 
                 return $loc;
             });

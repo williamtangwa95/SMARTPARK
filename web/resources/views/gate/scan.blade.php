@@ -318,37 +318,13 @@
             </div>
           </div>
 
-          <!-- One-Tap Vehicle Category Selector (No Duplicate Dropdown) -->
-          @php
-            $defaultCat = $categories->first(fn($c) => strtolower($c->name) === 'car') ?? $categories->first();
-          @endphp
+          <!-- One-Tap Vehicle Category Selector (Driven by Active Hourly Rates for Selected Branch) -->
           <div class="mb-3">
             <label class="form-label small fw-bold text-uppercase text-muted mb-2" style="letter-spacing:.04em;">Vehicle Category *</label>
-            <input type="hidden" name="vehicle_category_id" id="entryCategoryInput" value="{{ $defaultCat?->id }}" required>
-            <div class="d-flex flex-wrap gap-2" id="entryCategoryChips">
-              @foreach($categories as $cat)
-                @php
-                  $cname = strtolower($cat->name);
-                  $isTricycle = str_contains($cname, 'tricycle') || str_contains($cname, 'bajaj') || str_contains($cname, 'tuk');
-                  $catIcon = str_contains($cname, 'motor') || str_contains($cname, 'bike') || str_contains($cname, 'boda')
-                    ? 'bi-scooter'
-                    : (str_contains($cname, 'bus')
-                      ? 'bi-bus-front-fill'
-                      : (str_contains($cname, 'truck') || str_contains($cname, 'lorry')
-                        ? 'bi-truck'
-                        : 'bi-car-front-fill'));
-                @endphp
-                <button type="button" class="cat-chip {{ $defaultCat && $cat->id === $defaultCat->id ? 'active' : '' }}" data-cat-id="{{ $cat->id }}">
-                  @if($isTricycle)
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                      <path d="M5 6a2 2 0 0 1 2-2h7.2a3 3 0 0 1 2.83 2.02L18.5 10H20a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1.18a3 3 0 0 1-5.64 0H9.82a3 3 0 0 1-5.64 0H3a1 1 0 0 1-1-1v-4.5A2.5 2.5 0 0 1 4.5 9H5V6zm2 0v4h8.6l-.93-2.66A1 1 0 0 0 13.73 6H7zm0 11a1.25 1.25 0 1 0 0-2.5A1.25 1.25 0 0 0 7 17zm10 0a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z"/>
-                    </svg>
-                  @else
-                    <i class="bi {{ $catIcon }}"></i>
-                  @endif
-                  <span>{{ $cat->name }}</span>
-                </button>
-              @endforeach
+            <input type="hidden" name="vehicle_category_id" id="entryCategoryInput" value="" required>
+            <div class="d-flex flex-wrap gap-2" id="entryCategoryChips"></div>
+            <div id="noBranchRatesAlert" class="alert alert-warning py-2 px-3 small mb-0 d-none">
+              <i class="bi bi-exclamation-triangle me-1"></i>No hourly rates assigned to this branch yet. Assign rates in <strong>Rates &amp; Capacity</strong> first.
             </div>
           </div>
 
@@ -398,7 +374,7 @@
             </div>
           </div>
 
-          <button type="submit" class="btn btn-sky w-100 py-2 fs-6 rounded-3 shadow-sm">
+          <button type="submit" id="btnConfirmEntry" class="btn btn-sky w-100 py-2 fs-6 rounded-3 shadow-sm">
             <i class="bi bi-check-circle me-1"></i>Confirm Entry
           </button>
         </form>
@@ -478,8 +454,56 @@
   let currentMode = '{{ $mode }}';
   let cameraSource = 'registered'; // 'registered' (default) | 'webcam'
   const registeredGateCameras = @json($registeredGateCameras ?? []);
+  const branchRatesMap = @json($branchRates ?? []);
   let stream = null, timer = null, inFlight = false;
   let activeSessionId = null, exitScanId = null, lastScannedPlate = null, lastScanSnapshotUrl = null;
+
+  function categoryIconHtml(name) {
+    const cname = String(name || '').toLowerCase();
+    if (cname.includes('tricycle') || cname.includes('bajaj') || cname.includes('tuk')) {
+      return '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 6a2 2 0 0 1 2-2h7.2a3 3 0 0 1 2.83 2.02L18.5 10H20a2 2 0 0 1 2 2v4a1 1 0 0 1-1 1h-1.18a3 3 0 0 1-5.64 0H9.82a3 3 0 0 1-5.64 0H3a1 1 0 0 1-1-1v-4.5A2.5 2.5 0 0 1 4.5 9H5V6zm2 0v4h8.6l-.93-2.66A1 1 0 0 0 13.73 6H7zm0 11a1.25 1.25 0 1 0 0-2.5A1.25 1.25 0 0 0 7 17zm10 0a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z"/></svg>';
+    }
+    if (cname.includes('motor') || cname.includes('bike') || cname.includes('boda')) return '<i class="bi bi-scooter"></i>';
+    if (cname.includes('bus')) return '<i class="bi bi-bus-front-fill"></i>';
+    if (cname.includes('truck') || cname.includes('lorry')) return '<i class="bi bi-truck"></i>';
+    return '<i class="bi bi-car-front-fill"></i>';
+  }
+
+  function renderBranchCategories() {
+    if (!$('#entryCategoryChips').length) return;
+    const locId = String($('#sharedLocationId').val() || '');
+    const rates = branchRatesMap[locId] || [];
+    const currentSelected = String($('#entryCategoryInput').val() || '');
+    const $wrap = $('#entryCategoryChips').empty();
+
+    if (!rates.length) {
+      $('#entryCategoryInput').val('');
+      $('#noBranchRatesAlert').removeClass('d-none');
+      $('#btnConfirmEntry').prop('disabled', true);
+      return;
+    }
+
+    $('#noBranchRatesAlert').addClass('d-none');
+    $('#btnConfirmEntry').prop('disabled', false);
+
+    let chosen = rates.find(r => String(r.category_id) === currentSelected)
+      || rates.find(r => String(r.category_name).toLowerCase() === 'car')
+      || rates[0];
+
+    $('#entryCategoryInput').val(String(chosen.category_id));
+
+    rates.forEach(r => {
+      const isActive = String(r.category_id) === String(chosen.category_id);
+      const rateFmt = Number(r.hourly_rate || 0).toLocaleString();
+      $wrap.append(
+        `<button type="button" class="cat-chip ${isActive ? 'active' : ''}" data-cat-id="${r.category_id}">`
+        + categoryIconHtml(r.category_name)
+        + `<span>${window.spEscapeHtml(r.category_name)}</span>`
+        + `<span class="opacity-75" style="font-size:.74rem;">(${rateFmt}/hr)</span>`
+        + `</button>`
+      );
+    });
+  }
 
   function normalizePlate(str) {
     return (str || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -633,6 +657,7 @@
 
   function syncLocation() {
     $('#entryLocationHidden').val($('#sharedLocationId').val());
+    renderBranchCategories();
     refreshRegisteredCameras();
     loadActiveInsideVehicles();
   }

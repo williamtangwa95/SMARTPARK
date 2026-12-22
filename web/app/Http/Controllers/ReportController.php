@@ -25,7 +25,7 @@ class ReportController extends Controller
             abort_unless($user->canAccessLocation((int) $filters['location_id']), 403);
         }
 
-        $report = $this->reportService->buildSummary($user, $filters);
+        $report = $this->reportService->buildSummary($user, $filters, includeLists: false);
         $accessibleLocations = ParkingLocation::query()
             ->whereIn('id', $user->accessibleLocationIds()->all() ?: [-1])
             ->orderBy('name')
@@ -52,7 +52,7 @@ class ReportController extends Controller
             abort_unless($user->canAccessLocation((int) $filters['location_id']), 403);
         }
 
-        $report = $this->reportService->buildSummary($user, $filters);
+        $report = $this->reportService->buildSummary($user, $filters, includeLists: true);
 
         return $this->reportService->exportPdf($report)->download('smartpark-report.pdf');
     }
@@ -67,7 +67,7 @@ class ReportController extends Controller
             abort_unless($user->canAccessLocation((int) $filters['location_id']), 403);
         }
 
-        $report = $this->reportService->buildSummary($user, $filters);
+        $report = $this->reportService->buildSummary($user, $filters, includeLists: true);
         $bytes = $this->reportService->exportExcelBytes($report);
 
         return response($bytes, 200, [

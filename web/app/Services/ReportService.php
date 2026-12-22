@@ -15,7 +15,7 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class ReportService
 {
-    public function buildSummary(User $user, array $filters = []): array
+    public function buildSummary(User $user, array $filters = [], bool $includeLists = true): array
     {
         $allowedLocationIds = $user->accessibleLocationIds()->all();
         if (! empty($filters['location_id'])) {
@@ -79,19 +79,27 @@ class ReportService
             ->whereIn('id', $allowedLocationIds ?: [-1])
             ->get();
 
-        $sessions = (clone $sessionsQuery)
-            ->with(['vehicle', 'category', 'location', 'registeredByUser'])
-            ->latest('entry_time')
-            ->limit(200)
-            ->get();
-
-        $auditLogs = AuditLog::query()
-            ->with('user')
+        $auditBaseQuery = AuditLog::query()
             ->when(! $user->isSuperAdmin(), fn ($q) => $q->where('business_id', $user->business_id))
-            ->when(! $user->isSuperAdmin() && ! $user->isBusinessOwner(), fn ($q) => $q->whereIn('location_id', $allowedLocationIds ?: [-1]))
-            ->latest('created_at')
-            ->limit(100)
-            ->get();
+            ->when(! $user->isSuperAdmin() && ! $user->isBusinessOwner(), fn ($q) => $q->whereIn('location_id', $allowedLocationIds ?: [-1]));
+
+        $auditLogsCount = (clone $auditBaseQuery)->count();
+
+        $sessions = $includeLists
+            ? (clone $sessionsQuery)
+                ->with(['vehicle', 'category', 'location', 'registeredByUser'])
+                ->latest('entry_time')
+                ->limit(200)
+                ->get()
+            : collect();
+
+        $auditLogs = $includeLists
+            ? (clone $auditBaseQuery)
+                ->with('user')
+                ->latest('created_at')
+                ->limit(100)
+                ->get()
+            : collect();
 
         return [
             'from' => $from,
@@ -102,6 +110,8 @@ class ReportService
             'entries_count' => $entriesCount,
             'exits_count' => $exitsCount,
             'active_count' => $activeCount,
+            'sessions_count' => $entriesCount,
+            'audit_logs_count' => $auditLogsCount,
             'revenue_by_location' => $revenueByLocation,
             'revenue_by_category' => $revenueByCategory,
             'ocr_stats' => [

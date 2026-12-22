@@ -111,7 +111,7 @@
   <ul class="nav nav-pills rep-tabs flex-wrap gap-2 pb-3 mb-4 border-bottom" id="reportTabs" role="tablist">
     <li class="nav-item" role="presentation">
       <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#rep-sessions" type="button" data-tab-key="sessions">
-        <i class="bi bi-car-front me-1"></i>Parking Sessions <span class="badge bg-light text-dark ms-1">{{ $report['sessions']->count() }}</span>
+        <i class="bi bi-car-front me-1"></i>Parking Sessions <span class="badge bg-light text-dark ms-1">{{ $report['sessions_count'] ?? $report['sessions']->count() }}</span>
       </button>
     </li>
     <li class="nav-item" role="presentation">
@@ -121,7 +121,7 @@
     </li>
     <li class="nav-item" role="presentation">
       <button class="nav-link" data-bs-toggle="pill" data-bs-target="#rep-audit" type="button" data-tab-key="audit">
-        <i class="bi bi-shield-lock me-1"></i>Audit Logs <span class="badge bg-light text-dark ms-1">{{ $report['audit_logs']->count() }}</span>
+        <i class="bi bi-shield-lock me-1"></i>Audit Logs <span class="badge bg-light text-dark ms-1">{{ $report['audit_logs_count'] ?? $report['audit_logs']->count() }}</span>
       </button>
     </li>
   </ul>

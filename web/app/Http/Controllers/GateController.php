@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ParkingCamera;
 use App\Models\ParkingLocation;
+use App\Models\ParkingRate;
 use App\Models\ParkingSession;
 use App\Models\Vehicle;
 use App\Models\VehicleBrand;
@@ -46,6 +47,24 @@ class GateController extends Controller
         $categories = VehicleCategory::whereIn('business_id', $businessIds ?: [-1])->where('is_active', true)->orderBy('name')->get();
         $brands = VehicleBrand::whereIn('business_id', $businessIds ?: [-1])->where('is_active', true)->orderBy('name')->get();
 
+        // Active hourly rates per branch — Entry Gate shows only categories that have an assigned rate at the selected branch
+        $branchRates = ParkingRate::query()
+            ->whereIn('location_id', $locations->pluck('id')->all() ?: [-1])
+            ->where('is_active', true)
+            ->with('category')
+            ->get()
+            ->filter(fn (ParkingRate $r) => $r->category && $r->category->is_active)
+            ->groupBy('location_id')
+            ->map(fn ($rates) => $rates
+                ->sortBy(fn (ParkingRate $r) => strtolower($r->category->name))
+                ->map(fn (ParkingRate $r) => [
+                    'category_id' => $r->vehicle_category_id,
+                    'category_name' => $r->category->name,
+                    'hourly_rate' => (float) $r->hourly_rate,
+                ])
+                ->values()
+            );
+
         $registeredGateCameras = ParkingCamera::query()
             ->whereIn('location_id', $locations->pluck('id')->all() ?: [-1])
             ->whereIn('camera_role', [ParkingCamera::ROLE_ENTRY_GATE, ParkingCamera::ROLE_EXIT_GATE])
@@ -64,7 +83,7 @@ class GateController extends Controller
             ])
             ->values();
 
-        return view('gate.scan', compact('locations', 'categories', 'brands', 'mode', 'canEntry', 'canExit', 'registeredGateCameras'));
+        return view('gate.scan', compact('locations', 'categories', 'brands', 'mode', 'canEntry', 'canExit', 'registeredGateCameras', 'branchRates'));
     }
 
     public function entryView(Request $request): View

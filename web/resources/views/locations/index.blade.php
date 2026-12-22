@@ -132,7 +132,7 @@
             @endif
           </td>
           <td class="text-center text-nowrap small fw-semibold">
-            <i class="bi bi-people text-muted me-1"></i>{{ $loc->users->count() }}
+            <i class="bi bi-people text-muted me-1"></i>{{ $loc->users_count ?? $loc->users->count() }}
           </td>
           <td>
             <span class="badge rounded-pill px-2 py-1 {{ $statusCls }}">{{ strtoupper($loc->operating_status) }}</span>

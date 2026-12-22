@@ -36,10 +36,15 @@ Route::post('/webhooks/snippe', [WebhookController::class, 'snippe'])
     ->middleware('throttle:60,1')
     ->name('webhooks.snippe');
 
+Route::post('/webhooks/anpr', [WebhookController::class, 'anpr'])
+    ->middleware('throttle:120,1')
+    ->name('webhooks.anpr');
+
 // Authenticated SmartPark Routes (All permissions enforced server-side)
 Route::middleware('auth')->group(function () {
     Route::get('/', fn () => redirect()->route('dashboard'));
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/gate-alerts', [DashboardController::class, 'gateAlerts'])->name('dashboard.gate-alerts');
 
     // User Profile & Password
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
